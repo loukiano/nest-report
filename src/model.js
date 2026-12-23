@@ -170,9 +170,6 @@ export function listChanges(before, after) {
   return [...gone, ...changed.filter(([, patch]) => Object.keys(patch).length)];
 }
 
-export const scoreName = (score) =>
-  isBlank(score) ? 'Not scored' : Number(score) >= 1 ? 'Done' : Number(score) > 0 ? 'Partly' : 'Not done';
-
 /** Turn whatever a Sheet or JSON file holds into the types the app expects. */
 export function cleanRow(table, row) {
   const out = {};

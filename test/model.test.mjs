@@ -18,10 +18,6 @@ test('a new goal runs to the end of the month, or the next one if that is close'
 });
 
 test('scores: blank is not the same as not done', () => {
-  assert.equal(m.scoreName(''), 'Not scored');
-  assert.equal(m.scoreName(0), 'Not done');
-  assert.equal(m.scoreName(0.25), 'Partly');
-  assert.equal(m.scoreName(1), 'Done');
   assert.equal(m.cleanRow('objectives', { id: 'a', score: '' }).score, '');
   assert.equal(m.cleanRow('objectives', { id: 'a', score: 0 }).score, 0);
 });

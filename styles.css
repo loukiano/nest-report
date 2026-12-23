@@ -89,21 +89,37 @@ input.link { font-variant-numeric: tabular-nums; }
 input.link:out-of-range { color: var(--bad); }
 li > .link { flex: none; }
 
-.goal { margin-top: 1.5rem; }
-.goal h3 { margin: 0; }
-.goal .plain { font-weight: inherit; }
-.move { display: flex; gap: .4rem; }
-.axis { margin-left: 15rem; font-size: .875rem; color: var(--soft); }
+.gantt { --names: 15rem; position: relative; }
+.axis { margin-left: var(--names); height: 3rem; font-size: .875rem; color: var(--soft); }
 .axis div { position: relative; height: 1.5rem; }
-.axis span { position: absolute; }
-.row { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; padding: .4rem 0; }
-.track { position: relative; }
-.span { position: absolute; bottom: 9px; height: 2px; background: var(--rule); }
-.now { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--soft); }
-.mile { position: absolute; bottom: 5px; width: 10px; height: 10px; border: 1.4px solid var(--ink); background: var(--paper); transform: translateX(-50%) rotate(45deg); }
+.axis span, .axis b { position: absolute; }
+.axis div + div > * { transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.axis b { padding: 0 .35rem; border-radius: 1rem; background: var(--link); color: var(--paper); font-weight: 400; }
+.grid { position: absolute; inset: 3rem 0 0 var(--names); }
+.grid i { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--rule); }
+.grid .now { border-left: 1px solid var(--link); }
+.row { position: relative; display: grid; grid-template-columns: var(--names) minmax(0, 1fr); align-items: center; border-top: 1px solid var(--rule); }
+.name { position: relative; display: flex; align-items: baseline; gap: .6rem; padding: .4rem 1rem .4rem 0; }
+.name h3 { flex: 1; min-width: 0; margin: 0; }
+.name .plain { font-weight: inherit; }
+.name > .aside { flex: none; }
+.name [aria-expanded] { position: relative; padding-left: 1.1rem; }
+.name [aria-expanded]::before { content: '▸' / ''; position: absolute; left: 0; color: var(--soft); }
+.name [aria-expanded=true]::before { transform: rotate(90deg); }
+.move { display: flex; gap: .4rem; }
+@media (hover: hover) {
+  .move { position: absolute; right: 0; padding: 0 1rem 0 .5rem; background: var(--paper); }
+  .row:not(:hover, :focus-within) .move { opacity: 0; }
+}
+.track { position: relative; align-self: stretch; min-height: 2.4rem; cursor: pointer; }
+.bar { position: absolute; top: calc(50% - .65rem); height: 1.3rem; min-width: 4px; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--rule) 40%, var(--paper)); }
+.bar i { display: block; height: 100%; background: color-mix(in srgb, var(--soft) 45%, transparent); }
+.mile { position: absolute; top: 50%; width: 10px; height: 10px; border: 1.4px solid var(--ink); background: var(--paper); transform: translate(-50%, -50%) rotate(45deg); }
 .mile.full { background: var(--ink); }
-.stack { position: absolute; bottom: 20px; display: flex; flex-direction: column-reverse; gap: 4px; transform: translateX(-50%); }
-.stack .box { background: var(--paper); }
+.inside { position: relative; padding: 0 0 1.25rem 1.1rem; background: var(--paper); }
+.new-goal { position: relative; border-top: 1px solid var(--rule); font-weight: 700; }
+.new-goal li { width: var(--names); gap: 0; padding: .4rem 0; }
+.new-goal .dot { width: 1.1rem; visibility: hidden; }
 
 dialog { width: min(26rem, calc(100vw - 2rem)); border: 1px solid var(--rule); border-radius: 4px; padding: 1.25rem; background: var(--paper); color: var(--ink); }
 dialog form { display: grid; gap: .8rem; }
@@ -115,8 +131,11 @@ dialog input, dialog select { width: 100%; min-width: 0; font-size: 1rem; color:
 .actions .aside { margin-left: auto; }
 
 @media (max-width: 40rem) {
-  .row { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .axis { margin-left: 0; }
+  .gantt { --names: 0rem; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .name, .new-goal { background: var(--paper); }
+  .name { padding: .4rem 0 0; }
+  .new-goal li { width: 100%; }
   .goal-line { flex-wrap: wrap; gap: 0 .75rem; }
   .goal-line .field, .goal-line p { flex-basis: 100%; }
   .link { max-width: 100%; text-align: left; }
