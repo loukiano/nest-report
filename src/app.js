@@ -233,7 +233,7 @@ function addMilestone(goal, title = '') {
 const startMilestone = (goal) => { focusNext = { id: addMilestone(goal), at: 0 }; };
 
 /** `week` is the check-in it is shown at, so ticking it off counts there. */
-function Milestone({ s, week = '', nested, onEnter = (el) => focusLine(el, 1) }) {
+function Milestone({ s, goal, week = '', nested, onEnter = (el) => focusLine(el, 1) }) {
   const save = (fields) => store.save('milestones', s.id, fields);
   const remove = () => store.remove('milestones', s.id);
   const now = m.today();
@@ -243,7 +243,7 @@ function Milestone({ s, week = '', nested, onEnter = (el) => focusLine(el, 1) })
     <div class="body goal-line">
       <${Field} className="line" lineId=${s.id} label="Milestone" value=${s.title} onEnter=${onEnter} onErase=${remove} onEmpty=${remove}
         onSave=${(t) => t.trim() && save({ title: t.trim() })} />
-      <${DateInput} label=${`Date for ${s.title}`} value=${s.date || ''} onSave=${(date) => save({ date })} />
+      <${DateInput} label=${`Date for ${s.title}`} value=${s.date || ''} min=${goal.start || undefined} max=${goal.end || undefined} onSave=${(date) => save({ date })} />
     </div></li>`;
 }
 
@@ -266,7 +266,7 @@ function LongerGoal({ data, week, g, onEdit }) {
       </div>
       ${note.field}
     </div></li>
-    ${steps.map((s, i) => html`<${Milestone} key=${s.id} s=${s} week=${week} nested
+    ${steps.map((s, i) => html`<${Milestone} key=${s.id} s=${s} goal=${g} week=${week} nested
       onEnter=${(el) => (!past && i === steps.length - 1 && el.value.trim() ? startMilestone(g) : focusLine(el, 1))} />`)}`;
 }
 
@@ -384,17 +384,17 @@ function CheckIn({ data, date, everyone, person, onEdit }) {
 // ---- longer goals ----
 
 /** A date you can leave blank. Saved on leaving it, so a half-typed one never reorders the list. */
-function DateInput({ value, label, onSave }) {
+function DateInput({ value, label, onSave, min = '2000-01-01', max = '2099-12-31' }) {
   const [draft, setDraft] = useState(null);
-  return html`<input type="date" min="2000-01-01" max="2099-12-31" class=${`aside link ${value ? '' : 'unset'}`} aria-label=${label} value=${draft ?? value}
-    onInput=${(e) => setDraft(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()}
+  return html`<input type="date" min=${min} max=${max} class=${`aside link ${value ? '' : 'unset'}`} aria-label=${label} value=${draft ?? value}
+    onInput=${(e) => setDraft(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && e.target.reportValidity() && e.target.blur()}
     onBlur=${(e) => { if (draft !== null && draft !== value && e.target.validity.valid) onSave(draft); setDraft(null); }} />`;
 }
 
 function Milestones({ data, goal }) {
   return html`<h4 class="aside">Milestones</h4>
     <ul>
-      ${m.milestones(data, goal.id).map((s) => html`<${Milestone} key=${s.id} s=${s} />`)}
+      ${m.milestones(data, goal.id).map((s) => html`<${Milestone} key=${s.id} s=${s} goal=${goal} />`)}
       <${NewLine} label=${`New milestone for ${goal.title}`} onAdd=${(title) => addMilestone(goal, title)} />
     </ul>`;
 }

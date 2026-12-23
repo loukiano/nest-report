@@ -18,7 +18,7 @@ npm test
 - Weeks run Monday to Sunday and start by themselves. Check in on any day; everything lands in that week.
 - A new longer goal runs to the end of the month. Click its date to change that, or to mark it finished.
 - **Longer goals** is where you add and arrange them, set milestones, and plan weekly goals for this week or a later one. Planned goals are waiting under **This week** when that week comes.
-- A longer goal's progress is its milestones ticked off, like "2 of 5". Without milestones, it counts the linked weekly goals you finished. Add and tick milestones on either page; at a check-in you see what's left plus what you ticked that week.
+- A longer goal's progress is its milestones ticked off, like "2 of 5". Without milestones, it counts the linked weekly goals you finished. A milestone's date has to fall within its goal; one left outside when the goal's dates change turns red. Add and tick milestones on either page; at a check-in you see what's left plus what you ticked that week.
 - Notes on a goal: Enter for another, and empty it to remove it.
 - Hover a bullet under **Last week** or **This week** to link it to a longer goal. Hover a milestone to give it a date.
 - Click the week at the top to open another one.
