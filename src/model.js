@@ -120,6 +120,20 @@ export function progress(data, goalId) {
   return { done: live(data.objectives).filter((o) => o.goalId === goalId && o.score >= 1).length };
 }
 
+/**
+ * Room for a label beside each point on a 0 to 100 line, given left to right. Each runs right, up to the next point.
+ * The last one runs left if it is near the end, sharing the gap with the one before.
+ */
+export function labelRoom(points) {
+  const [before, last] = [points.at(-2), points.at(-1)];
+  const back = before === undefined ? last : (last - before) / 2;
+  const flip = last > 80 && back > 100 - last;
+  return points.map((p, i) => {
+    if (i === points.length - 1) return { flip, room: flip ? back : 100 - p };
+    return { flip: false, room: flip && i === points.length - 2 ? back : points[i + 1] - p };
+  });
+}
+
 // ---- nested lists: each takes the whole list in order and returns the new one ----
 export const depth = (o) => Math.max(0, Math.floor(Number(o.indent) || 0));
 const at = (list, id) => list.findIndex((o) => o.id === id);

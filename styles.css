@@ -93,7 +93,7 @@ li > .link { flex: none; }
 .grid { position: absolute; inset: 3rem 0 0 var(--names); }
 .grid i { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--rule); }
 .grid .now { border-left: 1px solid var(--link); }
-.row { position: relative; display: grid; grid-template-columns: var(--names) minmax(0, 1fr); align-items: center; border-top: 1px solid var(--rule); }
+.row { position: relative; display: grid; grid-template-columns: var(--names) minmax(0, 1fr); align-items: start; border-top: 1px solid var(--rule); }
 .name { display: flex; align-items: baseline; gap: .6rem; padding: .4rem 1rem .4rem 0; }
 .name h3 { flex: 1; min-width: 0; margin: 0; }
 .name .plain { font-weight: inherit; }
@@ -109,10 +109,12 @@ li > .link { flex: none; }
   .row:not(:hover, :has(.move :focus-visible)) .move, .row:is(:hover, :has(.move :focus-visible)) .move + .count { opacity: 0; pointer-events: none; }
 }
 .track { position: relative; align-self: stretch; min-height: 2.4rem; cursor: pointer; }
-.bar { position: absolute; top: calc(50% - .65rem); height: 1.3rem; min-width: 4px; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--rule) 40%, var(--paper)); }
+.labeled { min-height: 3.4rem; }
+.bar { position: absolute; top: .55rem; height: 1.3rem; min-width: 4px; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--rule) 40%, var(--paper)); }
 .bar i { display: block; height: 100%; background: color-mix(in srgb, var(--soft) 45%, transparent); }
-.mile { position: absolute; top: 50%; width: 10px; height: 10px; border: 1.4px solid var(--ink); background: var(--paper); transform: translate(-50%, -50%) rotate(45deg); }
+.mile { position: absolute; top: 1.2rem; width: 10px; height: 10px; border: 1.4px solid var(--ink); background: var(--paper); transform: translate(-50%, -50%) rotate(45deg); }
 .mile.full { background: var(--ink); }
+.mile-name { position: absolute; top: 1.95rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .75rem; line-height: 1.1rem; color: var(--soft); background: var(--paper); }
 .inside { position: relative; padding: 0 0 .75rem 1.1rem; background: var(--paper); }
 .new-goal { position: relative; border-top: 1px solid var(--rule); font-weight: 700; }
 .new-goal li { width: var(--names); gap: 0; padding: .4rem 0; }

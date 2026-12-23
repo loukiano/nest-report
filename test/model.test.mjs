@@ -112,6 +112,14 @@ test('a sub-goal whose parent is gone moves out to fit', () => {
   assert.deepEqual(draw(m.objectives({ ...m.emptyData(), objectives }, 'w', 'p')), ['b', '  c']);
 });
 
+test('milestone labels run up to the next one, and the last turns back near the end', () => {
+  assert.deepEqual(m.labelRoom([]), []);
+  assert.deepEqual(m.labelRoom([10, 40]), [{ flip: false, room: 30 }, { flip: false, room: 60 }]);
+  assert.deepEqual(m.labelRoom([10, 40, 100]), [{ flip: false, room: 30 }, { flip: false, room: 30 }, { flip: true, room: 30 }]);
+  assert.deepEqual(m.labelRoom([95]), [{ flip: true, room: 95 }]);
+  assert.deepEqual(m.labelRoom([88, 90]), [{ flip: false, room: 2 }, { flip: false, room: 10 }]);
+});
+
 test('progress counts milestones, or weekly goals when there are none', () => {
   const step = (id, doneOn) => ({ id, goalId: 'g', title: id, done: Boolean(doneOn), doneOn: doneOn || '' });
   const weekly = { objectives: [{ id: 'o', goalId: 'g', weekId: '2026-12-07', score: 1 }, { id: 'p', goalId: 'g', weekId: '2026-12-07', score: 0.5 }, { id: 'q', goalId: 'g', weekId: '2026-12-14', score: 1 }] };

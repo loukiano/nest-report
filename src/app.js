@@ -355,15 +355,24 @@ function GoalRow({ data, week, g, x, open, onToggle, onEdit, children }) {
   const note = useNote(data.progress.find((p) => p.id === id)?.note, `Note on ${g.title}`, (v) => store.save('progress', id, { weekId: week, goalId: g.id, note: v }));
   const { done, total } = m.progress(data, g.id);
   const dates = `${m.fmt(g.start)} – ${m.fmt(g.end)}`;
+  const steps = m.milestones(data, g.id).filter((s) => s.date);
+  const days = [...new Set(steps.map((s) => s.date))]; // milestones on the same day share a mark
+  const labels = m.labelRoom(days.map(x));
   return html`<section class="goal" aria-label=${g.title}>
     <div class="row">
       <div class="name">
         <h3><button type="button" class="plain" aria-expanded=${open} onClick=${onToggle}>${g.title}</button></h3>
         <div class="side aside">${children}<span class="count">${m.isOpen(g) ? html`<${Progress} data=${data} goal=${g} />` : g.status === 'done' ? 'finished' : 'let go'}</span></div>
       </div>
-      <div class="track" onClick=${onToggle}>
+      <div class=${`track ${days.length ? 'labeled' : ''}`} onClick=${onToggle}>
         <div class="bar" title=${dates} style=${`left:${x(g.start)}%;width:${x(m.addDays(g.end, 1)) - x(g.start)}%`}><i style=${`width:${total ? (done / total) * 100 : 0}%`}></i></div>
-        ${m.milestones(data, g.id).filter((s) => s.date).map((s) => { const t = `${m.fmt(s.date)}: ${s.title}${s.done ? ' (done)' : ''}`; return html`<i key=${s.id} class=${`mile ${s.done ? 'full' : ''}`} style=${`left:${x(s.date)}%`} role="img" aria-label=${t} title=${t}></i>`; })}
+        ${days.map((day, i) => {
+          const due = steps.filter((s) => s.date === day);
+          const t = `${m.fmt(day)}: ${due.map((s) => s.title + (s.done ? ' (done)' : '')).join(', ')}`;
+          const { flip, room } = labels[i];
+          return html`<i key=${day} class=${`mile ${due.every((s) => s.done) ? 'full' : ''}`} style=${`left:${x(day)}%`} role="img" aria-label=${t} title=${t}></i>
+            <span class="mile-name" aria-hidden="true" title=${t} style=${`${flip ? `right:${100 - x(day)}` : `left:${x(day)}`}%;max-width:calc(${room}% - .4rem)`}>${due.map((s) => s.title).join(', ')}</span>`;
+        })}
       </div>
     </div>
     ${(open || note.field) && html`<div class="inside">
