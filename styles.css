@@ -94,17 +94,19 @@ li > .link { flex: none; }
 .grid i { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--rule); }
 .grid .now { border-left: 1px solid var(--link); }
 .row { position: relative; display: grid; grid-template-columns: var(--names) minmax(0, 1fr); align-items: center; border-top: 1px solid var(--rule); }
-.name { position: relative; display: flex; align-items: baseline; gap: .6rem; padding: .4rem 1rem .4rem 0; }
+.name { display: flex; align-items: baseline; gap: .6rem; padding: .4rem 1rem .4rem 0; }
 .name h3 { flex: 1; min-width: 0; margin: 0; }
 .name .plain { font-weight: inherit; }
-.name > .aside { flex: none; }
 .name [aria-expanded] { position: relative; padding-left: 1.1rem; }
 .name [aria-expanded]::before { content: '▸' / ''; position: absolute; left: 0; color: var(--soft); }
 .name [aria-expanded=true]::before { transform: rotate(90deg); }
+.side { flex: none; display: flex; gap: .6rem; }
 .move { display: flex; gap: .4rem; }
 @media (hover: hover) {
-  .move { position: absolute; right: 0; padding: 0 1rem 0 .5rem; background: var(--paper); }
-  .row:not(:hover, :focus-within) .move { opacity: 0; }
+  /* The arrows take the count's place while you point at the row. */
+  .side { display: grid; justify-items: end; }
+  .side > * { grid-area: 1 / 1; }
+  .row:not(:hover, :has(.move :focus-visible)) .move, .row:is(:hover, :has(.move :focus-visible)) .move + .count { opacity: 0; pointer-events: none; }
 }
 .track { position: relative; align-self: stretch; min-height: 2.4rem; cursor: pointer; }
 .bar { position: absolute; top: calc(50% - .65rem); height: 1.3rem; min-width: 4px; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--rule) 40%, var(--paper)); }

@@ -359,8 +359,7 @@ function GoalRow({ data, week, g, x, open, onToggle, onEdit, children }) {
     <div class="row">
       <div class="name">
         <h3><button type="button" class="plain" aria-expanded=${open} onClick=${onToggle}>${g.title}</button></h3>
-        ${children}
-        <span class="aside">${m.isOpen(g) ? html`<${Progress} data=${data} goal=${g} />` : g.status === 'done' ? 'finished' : 'let go'}</span>
+        <div class="side aside">${children}<span class="count">${m.isOpen(g) ? html`<${Progress} data=${data} goal=${g} />` : g.status === 'done' ? 'finished' : 'let go'}</span></div>
       </div>
       <div class="track" onClick=${onToggle}>
         <div class="bar" title=${dates} style=${`left:${x(g.start)}%;width:${x(m.addDays(g.end, 1)) - x(g.start)}%`}><i style=${`width:${total ? (done / total) * 100 : 0}%`}></i></div>
@@ -408,7 +407,7 @@ function LongerGoals({ data, week, person, onEdit }) {
       </div>
       <div class="grid" aria-hidden="true">${months.map((d) => html`<i key=${d} style=${`left:${x(d)}%`}></i>`)}<i class="now" style=${`left:${x(now)}%`}></i></div>
       ${goals.map((g, i) => html`<${GoalRow} key=${g.id} ...${{ data, week, g, x, onEdit }} open=${open.includes(g.id)} onToggle=${() => toggle(g.id)}>
-        ${goals.length > 1 && html`<span class="move aside">
+        ${goals.length > 1 && html`<span class="move">
           <button type="button" class="plain" aria-label=${`Move ${g.title} up`} disabled=${i === 0} onClick=${(e) => move(e, i, -1)}>↑</button>
           <button type="button" class="plain" aria-label=${`Move ${g.title} down`} disabled=${i === goals.length - 1} onClick=${(e) => move(e, i, 1)}>↓</button></span>`}<//>`)}
       <ul class="new-goal"><${NewLine} label="New longer goal" placeholder="New goal" onAdd=${(title) => setOpen([...open, addGoal(data, person.id, title, now)])} /></ul>
