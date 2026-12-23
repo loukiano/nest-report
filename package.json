@@ -1,10 +1,11 @@
 {
-  "name": "house-status",
+  "name": "nest-report",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 5178",
     "test": "node --test test/*.test.mjs",
-    "import": "node tools/import-doc.mjs"
+    "import": "node tools/import-doc.mjs",
+    "relay:deploy": "cd relay && npx wrangler@4 deploy"
   }
 }

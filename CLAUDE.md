@@ -1,4 +1,4 @@
-# House status: notes for Claude
+# Nest Report: notes for Claude
 
 See `README.md` for what this is and how it is laid out.
 
@@ -9,5 +9,8 @@ See `README.md` for what this is and how it is laid out.
 - Backends implement `start({ onData, onStatus })` and `save(table, id, patch, data)`.
 - Weekly goals ("objectives") are set at check-in `weekId` and scored at the next check-in, on the same row.
 - `score` is 0 to 1, blank means not scored. The three box states are a UI choice, not a data limit.
+- The Sheet is the only store. The relay (`relay/worker.js`) only passes edits along: keep it stateless about check-in data, and never let a socket send or receive before Google has confirmed its sign-in can open the Sheet.
+- Sheets quota is 60 reads a minute per person. The loop in `src/sheets.js` does one read per round, at most every 2 seconds; keep it under that.
+- `house-status` in `src/app.js` is the old project name, kept as the localStorage key so saved check-ins still load.
 - New fields go at the end of a list in `TABLES`; the Sheets backend adds missing columns by itself.
 - Run `npm test` before finishing.

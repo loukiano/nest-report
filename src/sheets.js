@@ -2,7 +2,8 @@ import { cleanRow, dedupe, emptyData, isBlank, TABLES } from './model.js';
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
-const POLL_MS = 4000; // well inside Google's 60 reads per minute per person
+const POLL_MS = 4000;     // how often to read the Sheet when nothing is happening
+const LIVE_MS = 15_000;   // how long to trust a live edit that has not reached the Sheet
 const names = Object.keys(TABLES);
 const letter = (i) => String.fromCharCode(65 + i);
 
@@ -10,7 +11,7 @@ class AuthError extends Error {}
 
 // ---- Google sign-in. The token lasts about an hour and is only kept in this tab. ----
 export function googleAuth(clientId) {
-  const KEY = 'house-status-token';
+  const KEY = 'nest-report-token';
   let saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
   const load = new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -42,11 +43,20 @@ export function googleAuth(clientId) {
   };
 }
 
-export function sheetsBackend({ sheetId, auth, fetchFn = (...a) => fetch(...a), pollMs = POLL_MS }) {
-  let cb, timer, ready = false, running = false;
+export function sheetsBackend({ sheetId, auth, live = null, fetchFn = (...a) => fetch(...a), pollMs = POLL_MS }) {
+  const minGap = pollMs / 2; // each round is one read, and Google allows 60 a minute per person
+  let cb, timer, due = Infinity, lastTick = 0, ready = false, running = false;
+  let status = { state: 'loading', message: '' };
   let columns = {};          // table -> header names in Sheet order
-  let pending = new Map();   // "table\nid" -> changed fields not yet in the Sheet
-  let latest = emptyData();
+  let rowOf = {};            // table -> Map of id -> row number, from the latest read
+  let latest = emptyData();  // the Sheet as we last knew it
+  // Edits the Sheet may not have yet, as "table\nid" -> changed fields:
+  const incoming = new Map(); // live, from other people: { patch, until }
+  let sending = new Map();    // ours, being written now
+  let pending = new Map();    // ours, waiting
+  const created = new Set();  // rows that began here, so ours to add to the Sheet
+
+  const setStatus = (state, message = '') => { status = { state, message }; cb.onStatus(status); };
 
   async function call(path, body, method = body ? 'POST' : 'GET') {
     const token = auth.token();
@@ -93,48 +103,19 @@ export function sheetsBackend({ sheetId, auth, fetchFn = (...a) => fetch(...a), 
     ready = true;
   }
 
-  const overlay = (data) => {
+  const apply = (data, edits) => {
     const out = { ...data };
-    for (const [key, patch] of pending) {
+    for (const [key, patch] of edits) {
       const [table, id] = key.split('\n');
       const i = out[table].findIndex((r) => r.id === id);
-      out[table] = i < 0 ? [...out[table], { id, ...patch }] : out[table].with(i, { ...out[table][i], ...patch });
+      out[table] = i < 0 ? [...out[table], cleanRow(table, { id, ...patch })] : out[table].with(i, { ...out[table][i], ...patch });
     }
     return out;
   };
-
-  async function flush() {
-    if (!pending.size) return;
-    const sending = pending;
-    pending = new Map();
-    try {
-      const tables = [...new Set([...sending.keys()].map((k) => k.split('\n')[0]))];
-      // Look up row numbers right before writing, in case someone sorted the Sheet.
-      const idCols = await readRanges(tables.map((t) => { const c = letter(columns[t].indexOf('id')); return `${t}!${c}:${c}`; }));
-      const rowOf = Object.fromEntries(tables.map((t, i) => [t, new Map(idCols[i].map((r, n) => [String(r[0] ?? ''), n + 1]))]));
-      const updates = [], appends = {};
-      for (const [key, patch] of sending) {
-        const [table, id] = key.split('\n');
-        const row = rowOf[table].get(id);
-        if (row) {
-          for (const [f, v] of Object.entries(patch)) {
-            updates.push({ range: `${table}!${letter(columns[table].indexOf(f))}${row}`, values: [[v ?? '']] });
-          }
-        } else {
-          (appends[table] ||= []).push(columns[table].map((f) => (f === 'id' ? id : patch[f] ?? '')));
-        }
-      }
-      for (const [table, values] of Object.entries(appends)) {
-        await call(`/values/${table}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { values });
-        for (const key of [...sending.keys()]) if (key.startsWith(table + '\n') && !rowOf[table].has(key.split('\n')[1])) sending.delete(key);
-      }
-      if (updates.length) await writeRanges(updates);
-    } catch (e) {
-      // Put unsent edits back, underneath anything typed since.
-      for (const [k, patch] of sending) pending.set(k, { ...patch, ...pending.get(k) });
-      throw e;
-    }
-  }
+  const show = () => {
+    const others = [...incoming].map(([key, { patch }]) => [key, patch]);
+    cb.onData([others, sending, pending].reduce(apply, latest));
+  };
 
   async function pull() {
     const ranges = await readRanges(names.map((n) => `${n}!A:Z`));
@@ -142,53 +123,129 @@ export function sheetsBackend({ sheetId, auth, fetchFn = (...a) => fetch(...a), 
     names.forEach((n, i) => {
       const [head = [], ...rows] = ranges[i];
       columns[n] = head.map(String);
-      data[n] = dedupe(rows
-        .map((r) => cleanRow(n, Object.fromEntries(head.map((h, c) => [h, r[c]]))))
-        .filter((r) => !isBlank(r.id)));
+      const all = rows.map((r) => cleanRow(n, Object.fromEntries(head.map((h, c) => [h, r[c]]))));
+      rowOf[n] = new Map(all.map((r, k) => [r.id, k + 2])); // row 1 is the header
+      data[n] = dedupe(all.filter((r) => !isBlank(r.id)));
     });
     latest = data;
-    cb.onData(overlay(latest));
+    // Forget live edits once the Sheet has them, or if they never got there.
+    for (const [key, { patch, until }] of incoming) {
+      const [table, id] = key.split('\n');
+      const row = latest[table].find((r) => r.id === id);
+      const arrived = row && Object.keys(patch).every((f) => f === 'updatedAt' || row[f] === patch[f]);
+      if (arrived || Date.now() > until) incoming.delete(key);
+    }
+    show();
   }
+
+  /** Write our edits, using the row numbers from the read that just finished. */
+  async function flush() {
+    const updates = [], appends = {};
+    for (const [key, patch] of pending) {
+      const [table, id] = key.split('\n');
+      const row = rowOf[table].get(id);
+      // Someone else just made this row and is about to save it. Wait, or there would be two.
+      if (!row && incoming.has(key) && !created.has(key)) continue;
+      sending.set(key, patch);
+      pending.delete(key);
+      if (row) {
+        for (const [f, v] of Object.entries(patch)) {
+          updates.push({ range: `${table}!${letter(columns[table].indexOf(f))}${row}`, values: [[v ?? '']] });
+        }
+      } else (appends[table] ||= []).push([key, columns[table].map((f) => (f === 'id' ? id : patch[f] ?? ''))]);
+    }
+    const saved = (keys) => {
+      latest = apply(latest, keys.map((k) => [k, sending.get(k)]));
+      keys.forEach((k) => { sending.delete(k); created.delete(k); });
+    };
+    try {
+      for (const [table, rows] of Object.entries(appends)) {
+        await call(`/values/${table}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { values: rows.map(([, v]) => v) });
+        saved(rows.map(([key]) => key));
+      }
+      if (updates.length) await writeRanges(updates);
+      saved([...sending.keys()]);
+    } catch (e) {
+      // Put unsent edits back, underneath anything typed since.
+      for (const [k, patch] of sending) pending.set(k, { ...patch, ...pending.get(k) });
+      sending = new Map();
+      throw e;
+    }
+  }
+
+  const schedule = (delay) => {
+    const at = Date.now() + delay;
+    if (due <= at) return; // already coming sooner
+    clearTimeout(timer);
+    due = at;
+    timer = setTimeout(tick, delay);
+  };
 
   // One loop does everything in order, so reads and writes never cross.
   async function tick() {
     if (running) return;
     running = true;
     clearTimeout(timer);
+    due = Infinity;
+    lastTick = Date.now();
     let wait = pollMs;
     try {
       if (!ready) await setUp();
-      await flush();
       await pull();
-      cb.onStatus({ state: pending.size ? 'saving' : 'saved', message: '' });
-      if (pending.size) wait = 300;
+      await flush();
+      live?.connect();
+      setStatus(pending.size ? 'saving' : 'saved');
+      if (pending.size) wait = minGap;
+      else if (document.hidden) wait = pollMs * 5;
     } catch (e) {
-      if (e instanceof AuthError) { cb.onStatus({ state: 'signed-out', message: '' }); wait = 0; }
-      else { cb.onStatus({ state: 'error', message: e.message }); wait = pollMs * 3; }
+      if (e instanceof AuthError) { setStatus('signed-out'); wait = null; }
+      else { setStatus('error', e.message); wait = pollMs * 3; }
     } finally {
       running = false;
     }
-    if (wait) timer = setTimeout(tick, document.hidden && !pending.size ? wait * 5 : wait);
+    if (wait) schedule(wait);
+  }
+
+  /** An edit someone else is typing right now. */
+  function receive({ table, id, patch }) {
+    if (!TABLES[table] || typeof id !== 'string' || !id || !patch) return;
+    const key = `${table}\n${id}`;
+    const clean = cleanRow(table, patch);
+    const old = incoming.get(key)?.patch;
+    const next = { ...old };
+    for (const f of TABLES[table]) {
+      const ours = f in (pending.get(key) || {}) || f in (sending.get(key) || {});
+      if (f !== 'id' && f in patch && !ours) next[f] = clean[f];
+    }
+    incoming.set(key, { patch: next, until: Date.now() + LIVE_MS });
+    show();
   }
 
   return {
     kind: 'sheets',
-    get unsaved() { return pending.size > 0; },
+    get unsaved() { return pending.size + sending.size > 0; },
+    get live() { return Boolean(live?.ready); },
     start(callbacks) {
       cb = callbacks;
+      live?.listen({ onEdit: receive, onChange: () => cb.onStatus(status) });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
       return tick();
     },
     save(table, id, patch) {
       const key = `${table}\n${id}`;
       pending.set(key, { ...pending.get(key), ...patch });
-      if (!auth.token()) return cb.onStatus({ state: 'signed-out', message: '' });
-      cb.onStatus({ state: 'saving', message: '' });
-      if (!running) { clearTimeout(timer); timer = setTimeout(tick, 600); }
+      // Our edit is newer than whatever we were told about the same fields.
+      const other = incoming.get(key);
+      if (!other && !rowOf[table]?.has(id)) created.add(key);
+      if (other) for (const f of Object.keys(patch)) delete other.patch[f];
+      live?.send({ table, id, patch });
+      if (!auth.token()) return setStatus('signed-out');
+      setStatus('saving');
+      if (!running) schedule(Math.max(minGap / 8, lastTick + minGap - Date.now()));
     },
     async signIn() {
-      try { await auth.signIn(); cb.onStatus({ state: 'loading', message: '' }); await tick(); }
-      catch (e) { cb.onStatus({ state: 'signed-out', message: e.message }); }
+      try { await auth.signIn(); setStatus('loading'); await tick(); }
+      catch (e) { setStatus('signed-out', e.message); }
     },
   };
 }

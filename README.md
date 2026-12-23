@@ -1,4 +1,4 @@
-# House status
+# Nest Report
 
 The weekly roommate check-in, laid out like the old doc but one person at a time, plus goals that last longer than a week. A static page with no build step that can share one Google Sheet between everyone.
 
@@ -44,14 +44,29 @@ Run `npm run dev`, open the page and click **Sign in**. Google warns that the ap
 ```sh
 git add . && git commit -m "Connect the Sheet"
 git ls-files data      # should list only data/sample.json
-gh repo create house-status --public --source . --push
+gh repo create nest-report --public --source . --push
 ```
 
-On GitHub: **Settings > Pages > Deploy from a branch > main, / (root)**. The page appears at `https://YOUR-NAME.github.io/house-status/`. Go back to your client ID from step 4 and add `https://YOUR-NAME.github.io` as a second origin, with no path or trailing slash. It can take a few minutes to start working.
+On GitHub: **Settings > Pages > Deploy from a branch > main, / (root)**. The page appears at `https://YOUR-NAME.github.io/nest-report/`. Go back to your client ID from step 4 and add `https://YOUR-NAME.github.io` as a second origin, with no path or trailing slash. It can take a few minutes to start working.
 
 **7. Everyone else** opens that address and signs in with the Google account you added in steps 1 and 3.
 
-### Good to know
+## Live typing (optional)
+
+With just the Sheet, other people's edits show up every few seconds. The relay in `relay/` is a small Cloudflare Worker that passes edits between open pages as they are typed. The Sheet is still where everything is saved, and if the relay is ever down the page carries on without it.
+
+Set up the Sheet first (steps 1 to 5), then:
+
+1. Put the Sheet's id in `relay/wrangler.jsonc` as `SHEET_ID`.
+2. Run `cd relay && npx wrangler@4 login`, then `npm run relay:deploy` from the main folder. It prints an address like `https://nest-report-relay.YOUR-SUBDOMAIN.workers.dev`.
+3. Put that address in `config.js` as `RELAY_URL`, starting with `wss://` instead of `https://`.
+4. Refresh. The top corner says "Saved, live" when it is connected.
+
+Once the page is online, add `https://YOUR-NAME.github.io` to `ALLOWED_ORIGINS` in `relay/wrangler.jsonc` and deploy again.
+
+Only people whose Google sign-in can open the Sheet can connect, checked again every hour. The relay stores no check-in data. A new bullet appears for others once it is added with Enter.
+
+## Good to know
 
 - The page is public but your check-ins aren't. They live only in the Sheet, and only people it is shared with can read them. The two values in `config.js` aren't secrets.
 - Sign-in lasts about an hour. While the app is in testing, Google also asks everyone to approve it again every 7 days. **Audience > Publish app** should stop the weekly approval; the "unverified" warning stays the first time.
@@ -62,6 +77,7 @@ On GitHub: **Settings > Pages > Deploy from a branch > main, / (root)**. The pag
 | "origin_mismatch" | The origin in step 4 or 6 must match the address exactly |
 | "Access blocked" or "access_denied" | That person isn't a test user (step 3) |
 | "Google refused access" | The Sheet isn't shared with them (step 1), or the Sheets API is off (step 2) |
+| "Saved" but never "Saved, live" | `RELAY_URL`, and that `SHEET_ID` and `ALLOWED_ORIGINS` in `relay/wrangler.jsonc` are filled in and deployed |
 | "No Sheet has the id" | `SHEET_ID` in `config.js` |
 
 ## Import from the old doc
@@ -84,6 +100,8 @@ src/model.js      tables, dates, queries (no DOM)
 src/store.js      in-memory data, sends changed fields to a backend
 src/local.js      backend: this browser
 src/sheets.js     backend: Google Sheets, sign-in, reads every 4 seconds
+src/live.js       the page's connection to the relay
+relay/            the relay itself, deployed separately to Cloudflare
 src/app.js        the screens (Preact + htm, vendored)
 tools/            doc importer
 test/             includes a small in-memory fake of the Sheets API
@@ -91,6 +109,6 @@ test/             includes a small in-memory fake of the Sheets API
 
 ## Known limits
 
-- Tested against a fake Sheets API, not yet a real Google Sheet.
+- Tested against a fake Sheets API, not yet a real Google Sheet. The relay is tested in Cloudflare's local runtime, not yet deployed.
 - If two people edit the same field at the same moment, the last save wins. Different fields are safe.
 - Rows are marked `deleted` rather than removed. Sorting the Sheet by hand is fine; renaming columns or tabs isn't.

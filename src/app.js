@@ -3,15 +3,19 @@ import * as m from './model.js';
 import { createStore } from './store.js';
 import { localBackend } from './local.js';
 import { googleAuth, sheetsBackend } from './sheets.js';
-import { GOOGLE_CLIENT_ID, SHEET_ID } from '../config.js';
+import { liveConnection } from './live.js';
+import * as config from '../config.js';
+
+const { GOOGLE_CLIENT_ID, SHEET_ID, RELAY_URL } = config;
 
 const sample = new URLSearchParams(location.search).has('sample');
 const shared = !sample && GOOGLE_CLIENT_ID && SHEET_ID;
-const LOCAL_KEY = 'house-status';
+const LOCAL_KEY = 'house-status'; // the project's old name, kept so saved check-ins still load
+const auth = shared && googleAuth(GOOGLE_CLIENT_ID);
 const backend = shared
-  ? sheetsBackend({ sheetId: SHEET_ID, auth: googleAuth(GOOGLE_CLIENT_ID) })
+  ? sheetsBackend({ sheetId: SHEET_ID, auth, live: RELAY_URL ? liveConnection({ url: RELAY_URL, token: auth.token }) : null })
   : localBackend(sample
-    ? { key: 'house-status-sample', seedUrls: ['data/sample.json'] }
+    ? { key: 'nest-report-sample', seedUrls: ['data/sample.json'] }
     : { key: LOCAL_KEY, seedUrls: ['data/local.json', 'data/sample.json'] });
 const store = createStore(backend);
 addEventListener('beforeunload', (e) => { if (backend.unsaved) e.preventDefault(); });
@@ -23,8 +27,10 @@ const go = (...to) => { location.hash = `#/${to.join('/')}`; };
 
 // ---- small pieces ----
 
+const SAVE_MS = shared ? 150 : 500; // how often to pass on what you're typing
+
 /** Text you edit in place. Saves as you type, and live updates never disturb what you're typing. */
-function Field({ value, onSave, onEnter, onErase, label, autofocus, className = '', ...rest }) {
+function Field({ value, onSave, onEmpty, onEnter, onErase, label, autofocus, className = '', ...rest }) {
   const [draft, setDraft] = useState(null); // null = show the stored value
   const ref = useRef();
   const timer = useRef();
@@ -32,6 +38,7 @@ function Field({ value, onSave, onEnter, onErase, label, autofocus, className = 
   const shown = draft ?? value ?? '';
   const commit = () => {
     clearTimeout(timer.current);
+    timer.current = null;
     if (waiting.current !== null) onSave(waiting.current);
     waiting.current = null;
   };
@@ -46,14 +53,13 @@ function Field({ value, onSave, onEnter, onErase, label, autofocus, className = 
     onInput=${(e) => {
       setDraft(e.target.value);
       waiting.current = e.target.value;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => latest.current(), 500);
+      timer.current ??= setTimeout(() => latest.current(), SAVE_MS);
     }}
     onKeyDown=${(e) => {
       if (onEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onEnter(e.target); }
       if (onErase && e.key === 'Backspace' && !e.target.value) { e.preventDefault(); waiting.current = null; focusLine(e.target, -1); onErase(); }
     }}
-    onBlur=${() => { commit(); setDraft(null); }} />`;
+    onBlur=${() => { commit(); if (onEmpty && draft !== null && !draft.trim()) onEmpty(); setDraft(null); }} />`;
 }
 
 /** Move the cursor to another bullet in the same list, as in a document. */
@@ -97,7 +103,7 @@ function SyncStatus({ status }) {
   if (!shared) return html`<span class="sync">Saved in this browser</span>`;
   if (status.state === 'signed-out') return html`<span class="sync">${status.message || (backend.unsaved ? 'Not saved yet' : '')} <button type="button" onClick=${() => backend.signIn()}>Sign in</button></span>`;
   if (status.state === 'error') return html`<span class="sync bad" role="alert">Not saved, retrying. ${status.message}</span>`;
-  return html`<span class="sync">${{ loading: 'Loading…', saving: 'Saving…', saved: 'Saved' }[status.state]}</span>`;
+  return html`<span class="sync">${{ loading: 'Loading…', saving: 'Saving…', saved: backend.live ? 'Saved, live' : 'Saved' }[status.state]}</span>`;
 }
 
 // ---- check-in ----
@@ -194,8 +200,8 @@ function ThisWeek({ data, week, person, goals }) {
         const remove = () => store.remove('objectives', o.id);
         return html`<li key=${o.id}><span class="dot"></span>
           <div class="body goal-line">
-            <${Field} className="line" label="Goal for this week" value=${o.text} onEnter=${(el) => focusLine(el, 1)} onErase=${remove}
-              onSave=${(t) => (t.trim() ? store.save('objectives', o.id, { text: t.trim() }) : remove())} />
+            <${Field} className="line" label="Goal for this week" value=${o.text} onEnter=${(el) => focusLine(el, 1)} onErase=${remove} onEmpty=${remove}
+              onSave=${(t) => t.trim() && store.save('objectives', o.id, { text: t.trim() })} />
             ${options.length > 0 && html`<select class=${`aside link ${o.goalId ? '' : 'unset'}`} aria-label=${`Longer goal for ${o.text}`} value=${o.goalId || ''}
               onChange=${(e) => store.save('objectives', o.id, { goalId: e.target.value })}>
               <option value="">${o.goalId ? 'none' : 'link'}</option>

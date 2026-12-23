@@ -3,3 +3,4 @@ data/local.json
 *.export.md
 .DS_Store
 node_modules/
+.wrangler/
