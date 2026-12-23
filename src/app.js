@@ -16,7 +16,7 @@ const backend = shared
   ? sheetsBackend({ sheetId: SHEET_ID, auth, live: RELAY_URL ? liveConnection({ url: RELAY_URL, token: auth.token }) : null })
   : localBackend(sample
     ? { key: 'nest-report-sample', seedUrls: ['data/sample.json'] }
-    : { key: LOCAL_KEY, seedUrls: ['data/local.json', 'data/sample.json'] });
+    : { key: LOCAL_KEY, seedUrls: ['data/local.json'] });
 const store = createStore(backend);
 addEventListener('beforeunload', (e) => { if (backend.unsaved) e.preventDefault(); });
 
@@ -238,7 +238,9 @@ function CheckIn({ data, route, onEdit }) {
   const all = m.weeks(data);
   const everyone = m.people(data);
   const week = all.find((w) => w.id === date) || all.at(-1);
-  if (!everyone.length) return html`<p>Add each person's id, name and order to the Sheet's “people” tab.</p>`;
+  if (!everyone.length) return shared
+    ? html`<p>No one here yet. Each person needs a row in the Sheet's “people” tab, with an id, name and order.</p>`
+    : html`<p>No check-ins here yet. <a href="?sample">See a sample</a></p>`;
   const start = week?.id !== m.today() && html`<button type="button" onClick=${() => startWeek(data)}>New check-in</button>`;
   if (!week) return start;
   const { prev } = m.neighbors(data, week.id);
@@ -329,12 +331,24 @@ function GoalDialog({ goal, onClose }) {
   </dialog>`;
 }
 
-/** Offered once, when an empty Sheet is connected and this browser already has check-ins. */
+/** Check-ins worth copying into an empty Sheet: the doc import if this computer has it, or this browser's own. */
+async function findOldCheckIns() {
+  const res = await fetch('data/local.json', { cache: 'no-store' }).catch(() => null);
+  const imported = res?.ok ? await res.json().catch(() => null) : null;
+  if (imported?.weeks?.length) return { data: imported, from: 'the old doc' };
+  const mine = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+  // Early versions could save the made-up sample here. It must never reach the Sheet.
+  if (!mine?.weeks?.length || mine.people.some((p) => p.id === 'maya')) return null;
+  return { data: mine, from: 'this browser' };
+}
+
 function CopyToSheet({ data }) {
-  const [saved] = useState(() => (shared ? JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null') : null));
-  if (!saved?.weeks?.length || data.people.length || store.status.state !== 'saved') return null;
-  const copy = () => { for (const t of Object.keys(m.TABLES)) for (const { id, ...row } of saved[t] || []) store.save(t, id, m.cleanRow(t, row)); };
-  return html`<p>The Sheet is empty. <button type="button" onClick=${copy}>Copy in the ${saved.weeks.length} check-ins from this browser</button></p>`;
+  const [old, setOld] = useState(null);
+  const empty = Boolean(shared) && store.status.state === 'saved' && !data.people.length;
+  useEffect(() => { if (empty) findOldCheckIns().then(setOld); }, [empty]);
+  if (!empty || !old) return null;
+  const copy = () => { for (const t of Object.keys(m.TABLES)) for (const { id, ...row } of old.data[t] || []) store.save(t, id, m.cleanRow(t, row)); };
+  return html`<p>The Sheet is empty. <button type="button" onClick=${copy}>Copy in ${old.data.weeks.length} check-ins from ${old.from}</button></p>`;
 }
 
 function App() {

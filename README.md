@@ -37,7 +37,7 @@ export const GOOGLE_CLIENT_ID = '1234-abc.apps.googleusercontent.com';
 export const SHEET_ID = '1AbC...';
 ```
 
-Run `npm run dev`, open the page and click **Sign in**. Google warns that the app is unverified, which is expected since it's yours: continue, and allow access to Sheets. The page creates its tabs in the Sheet and offers to copy in the check-ins from your browser. Do this in the same browser you've been using.
+Run `npm run dev`, open the page and click **Sign in**. Google warns that the app is unverified, which is expected since it's yours: continue, and allow access to Sheets. The page creates its tabs in the Sheet and offers to copy in the check-ins imported from the old doc. Do this on `localhost`, since the imported file is only on your computer.
 
 **6. Put it online.** With GitHub Pages (on a free plan the repo has to be public):
 
