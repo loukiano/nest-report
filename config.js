@@ -5,4 +5,4 @@ export const GOOGLE_CLIENT_ID = '289478395924-ll6donmsfdj488ldrmjvc27th7ofvn1j.a
 export const SHEET_ID = '1GWznAA8q01gDQwAHksgm9i-mTNixxuajLCynOf81Jpk';
 
 // Optional: wss://... address of the relay, so edits show up as people type. See README.md.
-export const RELAY_URL = 'https://nest-report-relay.loukiano.workers.dev';
+export const RELAY_URL = 'wss://nest-report-relay.loukiano.workers.dev';
