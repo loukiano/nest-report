@@ -11,6 +11,7 @@ const { GOOGLE_CLIENT_ID, SHEET_ID, RELAY_URL } = config;
 const sample = new URLSearchParams(location.search).has('sample');
 const shared = !sample && GOOGLE_CLIENT_ID && SHEET_ID;
 const LOCAL_KEY = 'house-status'; // the project's old name, kept so saved check-ins still load
+const WIDTH_KEY = 'nest-report-width';
 const auth = shared && googleAuth(GOOGLE_CLIENT_ID);
 const backend = shared
   ? sheetsBackend({ sheetId: SHEET_ID, auth, live: RELAY_URL ? liveConnection({ url: RELAY_URL, token: auth.token }) : null })
@@ -33,6 +34,10 @@ const SAVE_MS = shared ? 150 : 500; // how often to pass on what you're typing
 // on the page twice, under This week and in its longer goal, so `list` is the one being edited.
 let focusNext = null;
 
+/** Make a text box as tall as its text. */
+const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; };
+const fitAll = () => document.querySelectorAll('textarea').forEach(fit);
+
 /** Text you edit in place. Saves as you type, and live updates never disturb what you're typing. */
 function Field({ value, onSave, onEmpty, onEnter, onErase, onKey, lineId, label, autofocus, className = '', ...rest }) {
   const [draft, setDraft] = useState(null); // null = show the stored value
@@ -49,10 +54,7 @@ function Field({ value, onSave, onEmpty, onEnter, onErase, onKey, lineId, label,
   const latest = useRef(commit);
   latest.current = commit;
   useLayoutEffect(() => { if (autofocus) ref.current.focus(); return () => latest.current(); }, []);
-  useLayoutEffect(() => {
-    ref.current.style.height = 'auto';
-    ref.current.style.height = `${ref.current.scrollHeight}px`;
-  }, [shown]);
+  useLayoutEffect(() => fit(ref.current), [shown]);
   useLayoutEffect(() => {
     if (!lineId || focusNext?.id !== lineId || !focusNext.list?.contains(ref.current)) return;
     const { at } = focusNext;
@@ -96,10 +98,7 @@ function NewLine({ label, onAdd, onNest, onJoin, placeholder, children }) {
   const [text, setText] = useState('');
   const ref = useRef();
   const add = () => { if (text.trim()) { onAdd(text.trim()); setText(''); } };
-  useLayoutEffect(() => {
-    ref.current.style.height = 'auto';
-    ref.current.style.height = `${ref.current.scrollHeight}px`;
-  }, [text]);
+  useLayoutEffect(() => fit(ref.current), [text]);
   const onLeave = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) add(); };
   return html`<li class="new" onfocusout=${onLeave}><span class="dot"></span><textarea ref=${ref} rows="1" class="field line" aria-label=${label} placeholder=${placeholder} value=${text}
     onInput=${(e) => setText(e.target.value)}
@@ -120,6 +119,19 @@ function Score({ o }) {
   const [next, pressed] = o.score >= 1 ? [0.5, 'true'] : o.score > 0 ? ['', 'mixed'] : [1, 'false'];
   return html`<button type="button" class="check" aria-pressed=${pressed} aria-label=${`${o.text}: done`}
     onClick=${() => store.save('objectives', o.id, { score: next })}><${Box} score=${o.score} /></button>`;
+}
+
+/** How wide the page is. Each browser remembers its own. */
+function WidthPicker() {
+  const [width, setWidth] = useState(() => localStorage.getItem(WIDTH_KEY) || 'default');
+  useLayoutEffect(() => {
+    document.documentElement.dataset.width = width;
+    localStorage.setItem(WIDTH_KEY, width);
+    fitAll(); // lines wrap differently now
+  }, [width]);
+  useEffect(() => { addEventListener('resize', fitAll); return () => removeEventListener('resize', fitAll); }, []);
+  return html`<label class="width aside" title="Page width"><span aria-hidden="true">↔</span> <select aria-label="Page width" value=${width} onChange=${(e) => setWidth(e.target.value)}>
+    <option value="thin">Thin</option><option value="default">Default</option><option value="wide">Wide</option><option value="fill">Fill</option></select></label>`;
 }
 
 function SyncStatus({ status }) {
@@ -527,6 +539,7 @@ function App() {
   const person = everyone.find((p) => p.id === who) || everyone[0];
   return html`
     <header>
+      <${WidthPicker} />
       <${SyncStatus} status=${status} />
     </header>
     <main>

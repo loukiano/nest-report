@@ -1,6 +1,7 @@
 @font-face { font-family: 'Schibsted Grotesk'; src: url(vendor/schibsted-grotesk.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
 
 :root { --paper: #fff; --ink: #1b1b1f; --soft: #666a73; --rule: #d9dbe0; --link: #1a56b0; --bad: #a82a2a;
+  --page: 44rem; --names: 15rem;
   --ink-0: #ffe45c; --ink-1: #a9ecb4; --ink-2: #ffc0dc; --ink-3: #ffcf94; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) {
   :root { --paper: #1c1d21; --ink: #e8e8ea; --soft: #a2a5ae; --rule: #3c3e46; --link: #8fb8f5; --bad: #ff9d94;
@@ -19,15 +20,19 @@ button { background: none; border: 1px solid var(--rule); border-radius: 4px; pa
 button:disabled { opacity: .5; cursor: default; }
 option { color: CanvasText; background: Canvas; }
 
-header, main { max-width: 44rem; margin: 0 auto; padding: 1rem 1.25rem; }
+[data-width=thin] { --page: 34rem; --names: 11rem; }
+[data-width=wide] { --page: 60rem; --names: 19rem; }
+[data-width=fill] { --page: none; --names: clamp(11rem, 30%, 24rem); }
+header, main { max-width: var(--page); min-width: 20rem; margin: 0 auto; padding: 1rem 1.25rem; }
 main { padding-bottom: 8rem; }
-header { text-align: right; font-size: .875rem; }
+header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; }
+.sync { margin-left: auto; }
 .sync, .aside { color: var(--soft); font-size: .875rem; }
 .bad { color: var(--bad); }
 
 .date { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
-.date select { background: none; border: 0; padding: 0; margin-left: -4px; }
-.date select:hover { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
+.date select, .width select { background: none; border: 0; padding: 0; margin-left: -4px; }
+.date select:hover, .width select:hover { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
 .people { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 1.5rem 0 1rem; }
 .people button { position: relative; isolation: isolate; border: 0; padding: .05rem 0; font-size: 1.5rem; line-height: 1.3; font-weight: 700; color: var(--soft); }
 .people button:hover, .people [aria-current] { color: var(--ink); }
@@ -78,7 +83,7 @@ input.link { font-variant-numeric: tabular-nums; }
 input.link:out-of-range { color: var(--bad); }
 li > .link { flex: none; }
 
-.gantt { --names: 15rem; position: relative; margin-top: 1.5rem; }
+.gantt { position: relative; margin-top: 1.5rem; }
 .gantt > h2 { position: absolute; top: 0; margin: 0; }
 .axis { margin-left: var(--names); height: 3rem; font-size: .875rem; color: var(--soft); }
 .axis div { position: relative; height: 1.5rem; }
@@ -121,6 +126,7 @@ dialog input, dialog select { width: 100%; min-width: 0; font-size: 1rem; color:
 .actions .aside { margin-left: auto; }
 
 @media (max-width: 40rem) {
+  .width { display: none; }
   .gantt { --names: 0rem; }
   .gantt > h2 { position: static; }
   .grid { top: 4.5rem; }

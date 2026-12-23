@@ -21,6 +21,7 @@ npm test
 - Notes on a goal: Enter for another, and empty it to remove it.
 - Hover a bullet under **Last week** or **This week** to link it to a longer goal. Hover a milestone to give it a date.
 - Click the week at the top to open another one.
+- **↔** at the top sets how wide the page is, for this browser only: thin, default, wide, or filling the window.
 
 ## Sharing it
 
