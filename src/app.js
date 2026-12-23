@@ -134,10 +134,12 @@ function WidthPicker() {
     <option value="thin">Thin</option><option value="default">Default</option><option value="wide">Wide</option><option value="fill">Fill</option></select></label>`;
 }
 
+const SignIn = () => html`<button type="button" onClick=${() => backend.signIn()}>Sign into Google</button>`;
+
 function SyncStatus({ status }) {
   if (sample) return html`<span class="sync">Sample <a href="./">exit</a></span>`;
   if (!shared) return html`<span class="sync">Saved in this browser</span>`;
-  if (status.state === 'signed-out') return html`<span class="sync">${status.message || (backend.unsaved ? 'Not saved yet' : '')} <button type="button" onClick=${() => backend.signIn()}>Sign in</button></span>`;
+  if (status.state === 'signed-out') return html`<span class="sync">${status.message || (backend.unsaved ? 'Not saved yet' : '')} <${SignIn} /></span>`;
   if (status.state === 'error') return html`<span class="sync bad" role="alert">Not saved, retrying. ${status.message}</span>`;
   return html`<span class="sync">${{ loading: 'Loading…', saving: 'Saving…', saved: backend.live ? 'Saved, live' : 'Saved' }[status.state]}</span>`;
 }
@@ -542,15 +544,17 @@ function App() {
   }, []);
   const { data, status } = store;
   const waiting = !data.people.length && status.state !== 'saved';
+  const signedOut = waiting && status.state === 'signed-out';
   const [page, who] = route.split('/');
   const everyone = m.people(data);
   const person = everyone.find((p) => p.id === who) || everyone[0];
   return html`
     <header>
       <${WidthPicker} />
-      <${SyncStatus} status=${status} />
+      ${!signedOut && html`<${SyncStatus} status=${status} />`}
     </header>
     <main>
+      ${signedOut && html`<div class="sign-in"><${SignIn} />${status.message && html`<p role="alert">${status.message}</p>`}</div>`}
       <${CopyToSheet} data=${data} />
       ${!waiting && (!person ? (shared
         ? html`<p>No one here yet. Each person needs a row in the Sheet's “people” tab, with an id, name and order.</p>`

@@ -29,6 +29,9 @@ header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; }
 .sync { margin-left: auto; }
 .sync, .aside { color: var(--soft); font-size: .875rem; }
 .bad { color: var(--bad); }
+.sign-in { position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content; padding: 0 1.25rem; text-align: center; }
+.sign-in button { padding: .9rem 2rem; font-size: 1.5rem; font-weight: 700; background: var(--ink); color: var(--paper); }
+.sign-in p { margin-top: 1rem; }
 
 .date { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .date select, .width select { background: none; border: 0; padding: 0; margin-left: -4px; }
