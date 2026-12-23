@@ -41,3 +41,38 @@ test('imports the old doc format', () => {
   assert.equal(data.entries[1].motto, '');
   assert.deepEqual(skipped, ['2026-06-23']);
 });
+
+test('a week is Monday to Sunday, and any day in it is the same check-in', () => {
+  const data = m.emptyData();
+  assert.equal(m.weekOf('2026-12-21'), '2026-12-21');
+  assert.equal(m.weekOf('2026-12-27'), '2026-12-21');
+  assert.equal(m.weekId(data, '2026-12-23'), m.weekId(data, '2026-12-27'));
+  assert.equal(m.fmtWeek('2026-12-23'), 'Dec 21 – 27, 2026');
+  assert.equal(m.fmtWeek('2026-12-30'), 'Dec 28 – Jan 3, 2027');
+});
+
+test('older check-ins keep their own date as the id for their week', () => {
+  const data = { ...m.emptyData(), weeks: [{ id: '2026-12-18', date: '2026-12-18' }, { id: 'oops' }] };
+  assert.equal(m.weekId(data, '2026-12-14'), '2026-12-18');
+  assert.deepEqual(m.weeks(data, '2026-12-23'), ['2026-12-18', '2026-12-21']);
+  assert.deepEqual(m.comingWeeks(data, '2026-12-16', 3), ['2026-12-18', '2026-12-21', '2026-12-28']);
+});
+
+test('goals from before a skipped week still come up to be scored', () => {
+  const goal = (id, weekId, personId) => ({ id, weekId, personId, text: id });
+  const data = { ...m.emptyData(), objectives: [goal('a', '2026-12-07', 'sam'), goal('b', '2026-12-14', 'kit'), { ...goal('c', '2026-12-14', 'sam'), deleted: true }] };
+  assert.equal(m.lastWeekWithGoals(data, '2026-12-21', 'sam'), '2026-12-07');
+  assert.equal(m.lastWeekWithGoals(data, '2026-12-21', 'kit'), '2026-12-14');
+  assert.equal(m.lastWeekWithGoals(data, '2026-12-07', 'sam'), undefined);
+});
+
+test('longer goals follow the chosen order, milestones their dates', () => {
+  const data = { ...m.emptyData(),
+    goals: [{ id: 'late', personId: 'p', end: '2027-03-01', order: 1, start: '2027-02-01' }, { id: 'soon', personId: 'p', end: '2027-01-01', order: 2, start: '2026-12-01' }],
+    milestones: [{ id: 'any', goalId: 'g', date: '', order: 1 }, { id: 'two', goalId: 'g', date: '2027-02-01', order: 2 }, { id: 'one', goalId: 'g', date: '2027-01-01', order: 3 }] };
+  assert.deepEqual(m.goalsOf(data, 'p').map((g) => g.id), ['late', 'soon']);
+  assert.deepEqual(m.activeGoals(data, 'p', '2026-12-14', '2026-12-23').map((g) => g.id), ['soon']);
+  assert.deepEqual(m.activeGoals(data, 'p', '2026-12-21', '2026-12-23').map((g) => g.id), ['late', 'soon']);
+  assert.deepEqual(m.milestones(data, 'g').map((s) => s.id), ['one', 'two', 'any']);
+  assert.equal(m.cleanRow('milestones', { id: 'a', done: 'TRUE' }).done, true);
+});

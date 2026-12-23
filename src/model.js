@@ -3,10 +3,13 @@
 // One Sheet tab per table, one column per field. `id` must stay first.
 export const TABLES = {
   people: ['id', 'name', 'order', 'updatedAt', 'deleted'],
-  // A check-in meeting. The id is its date.
+  // Check-ins from before weeks ran Monday to Sunday. The id is the day it happened. Only read now:
+  // newer weeks need no row, and are known by their Monday wherever a `weekId` is used.
   weeks: ['id', 'date', 'updatedAt', 'deleted'],
   // Longer goals: a month, a quarter, or any date range.
-  goals: ['id', 'personId', 'title', 'doneWhen', 'start', 'end', 'status', 'updatedAt', 'deleted'],
+  goals: ['id', 'personId', 'title', 'doneWhen', 'start', 'end', 'status', 'updatedAt', 'deleted', 'order'],
+  // Steps within a longer goal. The date can be blank.
+  milestones: ['id', 'goalId', 'title', 'date', 'done', 'order', 'updatedAt', 'deleted'],
   // Week-sized goals. Set at check-in `weekId`, scored at the following one.
   // score is 0 to 1 (blank = not scored yet), so finer steps can be added later.
   objectives: ['id', 'weekId', 'personId', 'goalId', 'text', 'score', 'note', 'carriedFrom', 'order', 'updatedAt', 'deleted'],
@@ -30,6 +33,17 @@ export const addDays = (iso, n) => toIso(new Date(+parse(iso) + n * DAY));
 export const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / DAY);
 export const fmt = (iso, opts = { month: 'short', day: 'numeric' }) =>
   parse(iso).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' });
+
+/** The Monday of the week a day falls in. */
+export const weekOf = (iso) => addDays(iso, -((parse(iso).getUTCDay() + 6) % 7));
+export function fmtWeek(iso) {
+  const from = weekOf(iso), to = addDays(from, 6);
+  return `${fmt(from)} – ${fmt(to, { ...(from.slice(0, 7) !== to.slice(0, 7) && { month: 'short' }), day: 'numeric' })}, ${to.slice(0, 4)}`;
+}
+export function weekName(iso, now = today()) {
+  const away = daysBetween(weekOf(now), weekOf(iso));
+  return { '-7': 'Last week', 0: 'This week', 7: 'Next week' }[away] || `Week of ${fmt(weekOf(iso))}`;
+}
 
 export function periodPresets(iso) {
   const d = parse(iso);
@@ -57,24 +71,40 @@ const live = (rows) => rows.filter((r) => !r.deleted);
 const byOrder = (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0);
 
 export const people = (data) => live(data.people).sort(byOrder);
-export const weeks = (data) => live(data.weeks).sort((a, b) => (a.date < b.date ? -1 : 1));
-export function neighbors(data, weekId) {
-  const all = weeks(data);
-  const i = all.findIndex((w) => w.id === weekId);
-  return { prev: all[i - 1], next: all[i + 1] };
+const isDate = (v) => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(+parse(v)); // the Sheet can be edited by hand
+/** The id for the week a day falls in: its Monday, unless an older check-in already covers that week. */
+export function weekId(data, iso) {
+  const monday = weekOf(iso);
+  return live(data.weeks).find((w) => isDate(w.id) && weekOf(w.id) === monday)?.id ?? monday;
 }
+/** Ids of every week with something in it, plus this one, oldest first. */
+export function weeks(data, now = today()) {
+  const gone = new Set(data.weeks.filter((w) => w.deleted).map((w) => w.id));
+  const used = [data.objectives, data.entries, data.progress].flatMap((rows) => live(rows).map((r) => r.weekId));
+  const ids = [...live(data.weeks).map((w) => w.id), ...used].filter((id) => isDate(id) && !gone.has(id));
+  return [...new Set([...ids, weekId(data, now)])].sort();
+}
+/** This week and the ones after it, to plan into. */
+export const comingWeeks = (data, now = today(), count = 8) =>
+  Array.from({ length: count }, (_, i) => weekId(data, addDays(now, i * 7)));
 export const objectives = (data, weekId, personId) =>
   live(data.objectives).filter((o) => o.weekId === weekId && o.personId === personId).sort(byOrder);
+/** The last week before this one that someone set goals in. Weeks can be skipped, by one person or everyone. */
+export const lastWeekWithGoals = (data, week, personId) =>
+  weeks(data).findLast((w) => w < week && objectives(data, w, personId).length);
+export const milestones = (data, goalId) =>
+  live(data.milestones).filter((s) => s.goalId === goalId)
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || byOrder(a, b));
 export const entry = (data, weekId, personId) =>
   data.entries.find((e) => e.id === `${weekId}|${personId}`) || {};
 
-/** Open goals to talk about at a check-in. The newest check-in also lists goals that start later. */
-export const activeGoals = (data, personId, date) => {
-  const newest = weeks(data).at(-1)?.date;
-  return live(data.goals)
-    .filter((g) => g.personId === personId && (g.status || 'open') === 'open' && (g.start <= date || date === newest))
-    .sort((a, b) => (a.end < b.end ? -1 : 1));
-};
+export const isOpen = (g) => (g.status || 'open') === 'open';
+/** Someone's longer goals as they arranged them. Until then, soonest first. */
+export const goalsOf = (data, personId) =>
+  live(data.goals).filter((g) => g.personId === personId).sort((a, b) => byOrder(a, b) || (a.end < b.end ? -1 : 1));
+/** Open goals to talk about at a check-in. From this week on, that includes goals that start later. */
+export const activeGoals = (data, personId, week, now = today()) =>
+  goalsOf(data, personId).filter((g) => isOpen(g) && (g.start <= addDays(weekOf(week), 6) || week >= weekOf(now)));
 
 /** Most recent recorded progress on or before `date`. */
 export function progressAsOf(data, goalId, date) {
@@ -92,7 +122,7 @@ export function cleanRow(table, row) {
   for (const f of TABLES[table]) {
     const v = row[f];
     if (f === 'score' || f === 'percent' || f === 'order') out[f] = isBlank(v) || Number.isNaN(Number(v)) ? '' : Number(v);
-    else if (f === 'deleted') out[f] = v === true || String(v).toUpperCase() === 'TRUE';
+    else if (f === 'deleted' || f === 'done') out[f] = v === true || String(v).toUpperCase() === 'TRUE';
     else out[f] = isBlank(v) ? '' : String(v);
   }
   return out;

@@ -9,7 +9,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 'Schibsted Grotesk', system-ui, sans-serif; }
-h2, h3, p, ul { margin: 0; padding: 0; font-size: inherit; }
+h3, h4, p, ul { margin: 0; padding: 0; font-size: inherit; }
 ul { list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
@@ -39,8 +39,8 @@ nav a[aria-current] { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .highlight { animation: none; } }
 .next { margin-top: 2rem; }
 
-h2 { font-size: 1.125rem; font-weight: 700; margin: 2rem 0 .25rem; }
 h3 { font-weight: 700; margin-top: 1.25rem; }
+h4 { font-weight: 400; margin-top: .5rem; }
 
 .field { display: block; width: 100%; resize: none; overflow: hidden; background: none; border: 0; border-radius: 2px; padding: 0; }
 .field:hover { background: color-mix(in srgb, var(--rule) 30%, transparent); }
@@ -75,6 +75,13 @@ button.aside { text-decoration: underline; text-decoration-color: var(--rule); t
   li:hover .link.unset, li:focus-within .link.unset { opacity: 1; }
 }
 
+input.link { font-variant-numeric: tabular-nums; }
+li > .link { flex: none; }
+
+.goal { margin-top: 1.5rem; }
+.goal h3 { margin: 0; }
+.goal .plain { font-weight: inherit; }
+.move { display: flex; gap: .4rem; }
 .axis { margin-left: 15rem; font-size: .875rem; color: var(--soft); }
 .axis div { position: relative; height: 1.5rem; }
 .axis span { position: absolute; }
@@ -82,7 +89,9 @@ button.aside { text-decoration: underline; text-decoration-color: var(--rule); t
 .track { position: relative; }
 .span { position: absolute; bottom: 9px; height: 2px; background: var(--rule); }
 .now { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--soft); }
-.stack { position: absolute; bottom: 2px; display: flex; flex-direction: column-reverse; gap: 4px; transform: translateX(-50%); }
+.mile { position: absolute; bottom: 5px; width: 10px; height: 10px; border: 1.4px solid var(--ink); background: var(--paper); transform: translateX(-50%) rotate(45deg); }
+.mile.full { background: var(--ink); }
+.stack { position: absolute; bottom: 20px; display: flex; flex-direction: column-reverse; gap: 4px; transform: translateX(-50%); }
 .stack .box { background: var(--paper); }
 
 dialog { width: min(26rem, calc(100vw - 2rem)); border: 1px solid var(--rule); border-radius: 4px; padding: 1.25rem; background: var(--paper); color: var(--ink); }

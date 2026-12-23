@@ -14,9 +14,11 @@ npm test
 - One person is shown at a time. Click a name, or **Next** at the bottom.
 - Click a box under **Last week** to step through done, partly, not done and blank.
 - Bullets work like a doc: Enter for the next one, Backspace on an empty one to remove it, Shift+Enter for a line break.
+- Weeks run Monday to Sunday and start by themselves. Check in on any day; everything lands in that week.
 - A new longer goal runs to the end of the month. Click its date to change that, or to mark it finished.
-- Hover a bullet under **This week** to link it to a longer goal. Linked bullets show up on the **Longer goals** timeline.
-- Click the date at the top to open an older check-in.
+- **Longer goals** is where you add and arrange them, set milestones, and plan weekly goals for this week or a later one. Planned goals are waiting under **This week** when that week comes.
+- Hover a bullet under **This week** to link it to a longer goal. Hover a milestone to give it a date.
+- Click the week at the top to open another one.
 
 ## Sharing it
 

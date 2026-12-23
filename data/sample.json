@@ -620,5 +620,70 @@
    "note": "Quote came in under budget",
    "updatedAt": "2026-12-01T00:00:00.000Z"
   }
+ ],
+ "milestones": [
+  {
+   "id": "m1",
+   "goalId": "g1",
+   "title": "Five songs picked",
+   "date": "2026-11-08",
+   "done": true,
+   "order": 1,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "m2",
+   "goalId": "g1",
+   "title": "All five from memory",
+   "date": "2027-01-08",
+   "done": false,
+   "order": 2,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "m3",
+   "goalId": "g1",
+   "title": "Sign up for a slot",
+   "date": "2027-01-15",
+   "done": false,
+   "order": 3,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "m4",
+   "goalId": "g3",
+   "title": "10 km without stopping",
+   "date": "2026-12-06",
+   "done": true,
+   "order": 4,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "m5",
+   "goalId": "g3",
+   "title": "16 km",
+   "date": "2027-01-17",
+   "done": false,
+   "order": 5,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "m6",
+   "goalId": "g4",
+   "title": "Rough draft",
+   "date": "2026-12-12",
+   "done": true,
+   "order": 6,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "m7",
+   "goalId": "g4",
+   "title": "Proofs back from the printer",
+   "date": "2027-01-14",
+   "done": false,
+   "order": 7,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
  ]
 }
