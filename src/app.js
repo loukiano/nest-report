@@ -110,22 +110,14 @@ function NewLine({ label, onAdd, onNest, onJoin, placeholder, children }) {
     }} />${children}</li>`;
 }
 
-const Box = ({ done }) => html`<svg class=${`box ${done ? 'full' : ''}`} viewBox="0 0 16 16" aria-hidden="true">
-  <rect x="1" y="1" width="14" height="14" rx="2" />${done && html`<path d="M4 8.5 7 11.5 12.5 5" />`}</svg>`;
+const Box = ({ score }) => html`<svg class=${`box ${score >= 1 ? 'full' : score > 0 ? 'half' : ''}`} viewBox="0 0 16 16" aria-hidden="true">
+  <rect x="1" y="1" width="14" height="14" rx="2" />${score > 0 && html`<path d=${score >= 1 ? 'M4 8.5 7 11.5 12.5 5' : 'M1 8h14v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z'} />`}</svg>`;
 
-/** How a weekly goal went, in quarters. Hollow until scored. Double-click or Backspace clears it. */
+/** How a weekly goal went. Clicking steps through done, half done and empty. */
 function Score({ o }) {
-  const blank = m.isBlank(o.score);
-  const save = (score) => store.save('objectives', o.id, { score });
-  const name = blank ? 'Not scored' : `${Math.round(o.score * 100)}%`;
-  return html`<input type="range" min="0" max="1" step="0.25" class=${`score ${blank ? 'unscored' : ''}`} style=${`--score:${o.score || 0}`}
-    title=${name} aria-label=${o.text} aria-valuetext=${name} value=${o.score || 0}
-    onInput=${(e) => save(Number(e.target.value))}
-    onClick=${(e) => blank && save(Number(e.target.value))} onDblClick=${() => save('')}
-    onKeyDown=${(e) => {
-      if (e.key === 'Backspace' || e.key === 'Delete') save('');
-      else if (blank && ['Enter', ' ', 'Home', 'ArrowLeft', 'ArrowDown'].includes(e.key)) save(0); // already at 0, so no input event
-    }} />`;
+  const [next, pressed] = o.score >= 1 ? [0.5, 'true'] : o.score > 0 ? ['', 'mixed'] : [1, 'false'];
+  return html`<button type="button" class="check" aria-pressed=${pressed} aria-label=${`${o.text}: done`}
+    onClick=${() => store.save('objectives', o.id, { score: next })}><${Box} score=${o.score} /></button>`;
 }
 
 function SyncStatus({ status }) {
@@ -196,7 +188,7 @@ function PastGoal({ o, onCarry, children }) {
   return html`<li ...${nesting(o)}>
     <${Score} o=${o} />
     <div class="body">
-      <div class="goal-line"><p>${o.text}${!m.isBlank(o.score) && note.button && html` ${note.button}`}${onCarry && html` <button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</p>${children}</div>
+      <div class="goal-line"><p>${o.text} <span class="quiet">${note.button} ${onCarry && html`<button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</span></p>${children}</div>
       ${note.field}
     </div></li>`;
 }
@@ -214,7 +206,7 @@ function LastWeek({ data, week, person, goals }) {
       addWeekly({ weekId: week, personId: person.id, text: x.text, carriedFrom: x.id, indent: m.depth(x) - m.depth(o), goalId: x === o ? m.outermost(list, o.id).goalId : '' });
     }
   };
-  const canCarry = (o) => !m.isBlank(o.score) && o.score < 1 && !carried(o);
+  const canCarry = (o) => !(o.score >= 1) && !carried(o);
   return html`<h3>${m.daysBetween(m.weekOf(last), m.weekOf(week)) === 7 ? 'Last week' : `Week of ${m.fmt(m.weekOf(last))}`}</h3>
     <ul>${list.filter((o) => o.text).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))}><${LinkPicker} ...${{ data, o, goals }} /><//>`)}</ul>`;
 }
@@ -241,7 +233,7 @@ function Milestone({ s, goal, week = '', nested, onEnter = (el) => focusLine(el,
   const now = m.today();
   return html`<li style=${`--depth:${nested ? 1 : 0}`}>
     <button type="button" class="check" aria-pressed=${Boolean(s.done)} aria-label=${`${s.title}: done`}
-      onClick=${() => save({ done: !s.done, doneOn: s.done ? '' : week > now ? week : now })}><${Box} done=${s.done} /></button>
+      onClick=${() => save({ done: !s.done, doneOn: s.done ? '' : week > now ? week : now })}><${Box} score=${s.done ? 1 : 0} /></button>
     <div class="body goal-line">
       <${Field} className="line" lineId=${s.id} label="Milestone" value=${s.title} onEnter=${onEnter} onErase=${remove} onEmpty=${remove}
         onSave=${(t) => t.trim() && save({ title: t.trim() })} />

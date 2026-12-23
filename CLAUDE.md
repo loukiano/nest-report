@@ -11,7 +11,7 @@ See `README.md` for what this is and how it is laid out.
 - Weeks run Monday to Sunday and exist without a row. `weekId` is the Monday, except for older check-ins, which keep the day they happened; always get it from `weekId()` in `src/model.js`. Nothing writes to the `weeks` table any more.
 - Weekly goals nest by `indent`: a goal's sub-goals are the deeper rows right after it. Change lists through `editList` in `src/app.js` and the list functions in `src/model.js`, so order and nesting stay in step.
 - Progress on a longer goal is counted (`progress()` in `src/model.js`), never typed in. The old `percent` column stays in the Sheet, unused.
-- `score` is 0 to 1, blank means not scored. The slider's quarter steps are a UI choice, not a data limit.
+- `score` is 0 to 1. The box shows three states: 1 or more is done, anything between is half done, and 0 or blank is empty.
 - The Sheet is the only store. The relay (`relay/worker.js`) only passes edits along: keep it stateless about check-in data, and never let a socket send or receive before Google has confirmed its sign-in can open the Sheet.
 - Sheets quota is 60 reads a minute per person. The loop in `src/sheets.js` does one read per round, at most every 2 seconds; keep it under that.
 - `house-status` in `src/app.js` is the old project name, kept as the localStorage key so saved check-ins still load.
