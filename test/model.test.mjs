@@ -117,16 +117,5 @@ test('progress counts milestones, or weekly goals when there are none', () => {
   const weekly = { objectives: [{ id: 'o', goalId: 'g', weekId: '2026-12-07', score: 1 }, { id: 'p', goalId: 'g', weekId: '2026-12-07', score: 0.5 }, { id: 'q', goalId: 'g', weekId: '2026-12-14', score: 1 }] };
   const data = { ...m.emptyData(), ...weekly, milestones: [step('a', '2026-12-09'), step('b', '2026-12-23'), step('c')] };
   assert.deepEqual(m.progress(data, 'g'), { done: 2, total: 3 });
-  assert.deepEqual(m.progress(data, 'g', '2026-12-14'), { done: 1, total: 3 });
   assert.deepEqual(m.progress({ ...data, milestones: [] }, 'g'), { done: 2 });
-  assert.deepEqual(m.progress({ ...data, milestones: [] }, 'g', '2026-12-14'), { done: 1 });
-});
-
-test('a check-in lists the milestones ticked that week, and what is left from this week on', () => {
-  const step = (id, doneOn) => ({ id, goalId: 'g', title: id, date: '', done: doneOn !== undefined, doneOn: doneOn || '' });
-  const data = { ...m.emptyData(), milestones: [step('old', '2026-12-09'), step('now', '2026-12-23'), step('left'), step('undated', '')] };
-  const at = (week) => m.milestonesAt(data, 'g', week, '2026-12-23').map((s) => s.id);
-  assert.deepEqual(at('2026-12-07'), ['old']);
-  assert.deepEqual(at('2026-12-21'), ['now', 'left']);
-  assert.deepEqual(at('2026-12-28'), ['left']);
 });

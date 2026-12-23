@@ -109,20 +109,15 @@ export const isOpen = (g) => (g.status || 'open') === 'open';
 /** Someone's longer goals as they arranged them. Until then, soonest first. */
 export const goalsOf = (data, personId) =>
   live(data.goals).filter((g) => g.personId === personId).sort((a, b) => byOrder(a, b) || (a.end < b.end ? -1 : 1));
-/** Open goals to talk about at a check-in. From this week on, that includes goals that start later. */
+/** Open goals to link to at a check-in. From this week on, that includes goals that start later. */
 export const activeGoals = (data, personId, week, now = today()) =>
   goalsOf(data, personId).filter((g) => isOpen(g) && (g.start <= addDays(weekOf(week), 6) || week >= weekOf(now)));
 
-/** Milestones to go over at a check-in: the ones ticked off that week, and from this week on, whatever is left. */
-export const milestonesAt = (data, goalId, week, now = today()) => milestones(data, goalId).filter((s) =>
-  (s.done ? isDate(s.doneOn) && weekOf(s.doneOn) === weekOf(week) : week >= weekOf(now)));
-/** How far along a longer goal is, by the end of `week` if given: its milestones, or without any, linked weekly goals done. */
-export function progress(data, goalId, week) {
+/** How far along a longer goal is: its milestones, or without any, linked weekly goals done. */
+export function progress(data, goalId) {
   const steps = milestones(data, goalId).filter((s) => s.title);
-  const end = week ? addDays(weekOf(week), 6) : '9999';
-  if (steps.length) return { done: steps.filter((s) => s.done && (s.doneOn || '') <= end).length, total: steps.length };
-  // Weekly goals are scored at the check-in after the one they were set at.
-  return { done: live(data.objectives).filter((o) => o.goalId === goalId && o.score >= 1 && (!week || o.weekId < week)).length };
+  if (steps.length) return { done: steps.filter((s) => s.done).length, total: steps.length };
+  return { done: live(data.objectives).filter((o) => o.goalId === goalId && o.score >= 1).length };
 }
 
 // ---- nested lists: each takes the whole list in order and returns the new one ----

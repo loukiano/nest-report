@@ -16,9 +16,8 @@ npm test
 - Weekly goals work like a doc: Enter for the next line or to split one, Tab and Shift+Tab to nest and un-nest, Backspace at the start to un-nest or join the line above, Shift+Enter for a line break. In other lists, Backspace on an empty bullet removes it.
 - Sub-goals get their own box the next week, and carry over with the goal they are under.
 - Weeks run Monday to Sunday and start by themselves. Check in on any day; everything lands in that week.
-- A new longer goal runs to the end of the month. Click its date to change that, or to mark it finished.
-- **Longer goals** shows them on one timeline. Open a row to set milestones, change its dates, score past weekly goals, and plan weekly goals for this week or a later one. Planned goals are waiting under **This week** when that week comes.
-- A longer goal's progress is its milestones ticked off, like "2 of 5". Without milestones, it counts the linked weekly goals you finished. A milestone's date has to fall within its goal; one left outside when the goal's dates change turns red. Add and tick milestones on either page; at a check-in you see what's left plus what you ticked that week.
+- Longer goals sit on one timeline at the top. A new one runs to the end of the month. Open its row to change its dates or mark it finished, add a note for the week, set milestones, score past weekly goals, and plan weekly goals for this week or a later one. Planned goals are waiting under **This week** when that week comes.
+- A longer goal's progress is its milestones ticked off, like "2 of 5". Without milestones, it counts the linked weekly goals you finished. A milestone's date has to fall within its goal; one left outside when the goal's dates change turns red. The timeline always shows how things stand today, even when you open an older week.
 - Notes on a goal: Enter for another, and empty it to remove it.
 - Hover a bullet under **Last week** or **This week** to link it to a longer goal. Hover a milestone to give it a date.
 - Click the week at the top to open another one.

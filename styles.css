@@ -21,9 +21,7 @@ option { color: CanvasText; background: Canvas; }
 
 header, main { max-width: 44rem; margin: 0 auto; padding: 1rem 1.25rem; }
 main { padding-bottom: 8rem; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; font-size: .875rem; }
-nav { display: flex; gap: 1rem; }
-nav a[aria-current] { color: inherit; text-decoration: none; }
+header { text-align: right; font-size: .875rem; }
 .sync, .aside { color: var(--soft); font-size: .875rem; }
 .bad { color: var(--bad); }
 
@@ -68,10 +66,8 @@ button.aside { text-decoration: underline; text-decoration-color: var(--rule); t
 .goal-line > .aside { flex: none; }
 .details { display: flex; gap: .75rem; }
 .link { max-width: 12rem; appearance: none; border: 0; background: none; padding: 0; text-align: right; text-overflow: ellipsis; }
-.sub { opacity: 0; }
-li:hover .sub, li:focus-within .sub { opacity: 1; }
 @media (hover: none) { li:not(:focus-within) .sub { display: none; } }
-@media (hover: hover) { .touch { display: none; } }
+@media (hover: hover) { .sub { display: none; } }
 @media (hover: hover) {
   .link.unset, .quiet { opacity: 0; }
   li:hover :is(.link.unset, .quiet), li:focus-within :is(.link.unset, .quiet) { opacity: 1; }
@@ -81,7 +77,8 @@ input.link { font-variant-numeric: tabular-nums; }
 input.link:out-of-range { color: var(--bad); }
 li > .link { flex: none; }
 
-.gantt { --names: 15rem; position: relative; }
+.gantt { --names: 15rem; position: relative; margin-top: 1rem; }
+.gantt > h3 { position: absolute; top: 0; margin: 0; line-height: 1.5rem; }
 .axis { margin-left: var(--names); height: 3rem; font-size: .875rem; color: var(--soft); }
 .axis div { position: relative; height: 1.5rem; }
 .axis span, .axis b { position: absolute; }
@@ -108,7 +105,7 @@ li > .link { flex: none; }
 .bar i { display: block; height: 100%; background: color-mix(in srgb, var(--soft) 45%, transparent); }
 .mile { position: absolute; top: 50%; width: 10px; height: 10px; border: 1.4px solid var(--ink); background: var(--paper); transform: translate(-50%, -50%) rotate(45deg); }
 .mile.full { background: var(--ink); }
-.inside { position: relative; padding: 0 0 1.25rem 1.1rem; background: var(--paper); }
+.inside { position: relative; padding: 0 0 .75rem 1.1rem; background: var(--paper); }
 .new-goal { position: relative; border-top: 1px solid var(--rule); font-weight: 700; }
 .new-goal li { width: var(--names); gap: 0; padding: .4rem 0; }
 .new-goal .dot { width: 1.1rem; visibility: hidden; }
@@ -124,6 +121,8 @@ dialog input, dialog select { width: 100%; min-width: 0; font-size: 1rem; color:
 
 @media (max-width: 40rem) {
   .gantt { --names: 0rem; }
+  .gantt > h3 { position: static; }
+  .grid { top: 4.5rem; }
   .row { grid-template-columns: minmax(0, 1fr); }
   .name, .new-goal { background: var(--paper); }
   .name { padding: .4rem 0 0; }
