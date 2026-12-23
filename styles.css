@@ -62,6 +62,15 @@ li p { white-space: pre-line; overflow-wrap: anywhere; }
 button.aside, .plain { border: 0; padding: 0; text-align: left; }
 button.aside { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 
+.score { flex: none; width: 68px; height: 1.5rem; margin: 0; appearance: none; cursor: pointer; border-radius: 4px;
+  /* Five stops, 14px apart, starting under the middle of the 12px handle. */
+  background: linear-gradient(var(--ink) 0 0) 6px 50% / calc(var(--score) * 56px) 2px no-repeat,
+    radial-gradient(circle, var(--soft) 1.5px, transparent 2px) -1px 50% / 14px 100% repeat-x,
+    linear-gradient(var(--rule) 0 0) 6px 50% / 56px 2px no-repeat; }
+.score::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 12px; height: 12px; border: 1.4px solid var(--ink); border-radius: 50%; background: var(--ink); }
+.score::-moz-range-thumb { box-sizing: border-box; width: 12px; height: 12px; border: 1.4px solid var(--ink); border-radius: 50%; background: var(--ink); }
+.unscored::-webkit-slider-thumb { background: var(--paper); border-color: var(--soft); }
+.unscored::-moz-range-thumb { background: var(--paper); border-color: var(--soft); }
 .goal-line { display: flex; align-items: baseline; gap: .75rem; }
 .goal-line .field, .goal-line p { flex: 1; min-width: 0; }
 .goal-line > .aside { flex: none; }

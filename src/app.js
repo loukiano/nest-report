@@ -110,15 +110,23 @@ function NewLine({ label, onAdd, onNest, onJoin, placeholder, children }) {
     }} />${children}</li>`;
 }
 
-const SHAPES = { Done: 'M4 8.5 7 11.5 12.5 5', Partly: 'M4.5 8.2h7', 'Not done': 'M5 5l6 6M11 5l-6 6' };
-function Box({ score }) {
-  const name = m.scoreName(score);
-  return html`<svg class=${`box ${name === 'Done' ? 'full' : ''}`} viewBox="0 0 16 16" aria-hidden="true">
-    <rect x="1" y="1" width="14" height="14" rx="2" />${SHAPES[name] && html`<path d=${SHAPES[name]} />`}</svg>`;
-}
+const Box = ({ done }) => html`<svg class=${`box ${done ? 'full' : ''}`} viewBox="0 0 16 16" aria-hidden="true">
+  <rect x="1" y="1" width="14" height="14" rx="2" />${done && html`<path d="M4 8.5 7 11.5 12.5 5" />`}</svg>`;
 
-// Clicking a box steps through: blank, done, partly, not done, blank.
-const NEXT = { 'Not scored': 1, Done: 0.5, Partly: 0, 'Not done': '' };
+/** How a weekly goal went, in quarters. Hollow until scored. Double-click or Backspace clears it. */
+function Score({ o }) {
+  const blank = m.isBlank(o.score);
+  const save = (score) => store.save('objectives', o.id, { score });
+  const name = blank ? 'Not scored' : `${Math.round(o.score * 100)}%`;
+  return html`<input type="range" min="0" max="1" step="0.25" class=${`score ${blank ? 'unscored' : ''}`} style=${`--score:${o.score || 0}`}
+    title=${name} aria-label=${o.text} aria-valuetext=${name} value=${o.score || 0}
+    onInput=${(e) => save(Number(e.target.value))}
+    onClick=${(e) => blank && save(Number(e.target.value))} onDblClick=${() => save('')}
+    onKeyDown=${(e) => {
+      if (e.key === 'Backspace' || e.key === 'Delete') save('');
+      else if (blank && ['Enter', ' ', 'Home', 'ArrowLeft', 'ArrowDown'].includes(e.key)) save(0); // already at 0, so no input event
+    }} />`;
+}
 
 function SyncStatus({ status }) {
   if (sample) return html`<span class="sync">Sample <a href="./">exit</a></span>`;
@@ -182,12 +190,11 @@ function LinkPicker({ data, o, goals }) {
 }
 
 function PastGoal({ o, onCarry, children }) {
-  const name = m.scoreName(o.score);
   const note = useNote(o.note, `Note on ${o.text}`, (v) => store.save('objectives', o.id, { note: v }));
   return html`<li ...${nesting(o)}>
-    <button type="button" class="check" title=${name} aria-label=${`${o.text}: ${name}`} onClick=${() => store.save('objectives', o.id, { score: NEXT[name] })}><${Box} score=${o.score} /></button>
+    <${Score} o=${o} />
     <div class="body">
-      <div class="goal-line"><p>${o.text}${name !== 'Not scored' && note.button && html` ${note.button}`}${onCarry && html` <button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</p>${children}</div>
+      <div class="goal-line"><p>${o.text}${!m.isBlank(o.score) && note.button && html` ${note.button}`}${onCarry && html` <button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</p>${children}</div>
       ${note.field}
     </div></li>`;
 }
@@ -232,7 +239,7 @@ function Milestone({ s, week = '', nested, onEnter = (el) => focusLine(el, 1) })
   const now = m.today();
   return html`<li style=${`--depth:${nested ? 1 : 0}`}>
     <button type="button" class="check" aria-pressed=${Boolean(s.done)} aria-label=${`${s.title}: done`}
-      onClick=${() => save({ done: !s.done, doneOn: s.done ? '' : week > now ? week : now })}><${Box} score=${s.done ? 1 : ''} /></button>
+      onClick=${() => save({ done: !s.done, doneOn: s.done ? '' : week > now ? week : now })}><${Box} done=${s.done} /></button>
     <div class="body goal-line">
       <${Field} className="line" lineId=${s.id} label="Milestone" value=${s.title} onEnter=${onEnter} onErase=${remove} onEmpty=${remove}
         onSave=${(t) => t.trim() && save({ title: t.trim() })} />
@@ -455,7 +462,7 @@ function Goals({ data, everyone, person, onEdit }) {
             <i class="now" style=${`left:${x(now)}%`}></i>
             ${m.milestones(data, g.id).filter((s) => s.date).map((s) => { const t = `${m.fmt(s.date)}: ${s.title}${s.done ? ' (done)' : ''}`; return html`<i key=${s.id} class=${`mile ${s.done ? 'full' : ''}`} style=${`left:${x(s.date)}%`} role="img" aria-label=${t} title=${t}></i>`; })}
             ${Object.entries(byWeek).map(([w, list]) => html`<div key=${w} class="stack" style=${`left:${x(w)}%`}>
-              ${list.map((o) => { const t = `${m.fmtWeek(w)}: ${o.text} (${m.scoreName(o.score).toLowerCase()})`; return html`<span key=${o.id} role="img" aria-label=${t} title=${t}><${Box} score=${o.score} /></span>`; })}</div>`)}
+              ${list.map((o) => { const t = `${m.fmtWeek(w)}: ${o.text} (${m.scoreName(o.score).toLowerCase()})`; return html`<span key=${o.id} role="img" aria-label=${t} title=${t}><${Box} done=${o.score >= 1} /></span>`; })}</div>`)}
           </div></div>
         <${Milestones} ...${{ data, goal: g }} />
         ${m.isOpen(g) && html`<${Plan} ...${{ data, goal: g }} />`}
