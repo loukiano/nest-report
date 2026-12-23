@@ -10,21 +10,48 @@ const letter = (i) => String.fromCharCode(65 + i);
 class AuthError extends Error {}
 
 // ---- Google sign-in. The token lasts about an hour and is kept in this browser until then. ----
-export function googleAuth(clientId) {
+// With a loginUrl, the relay renews it without asking (see relay/worker.js).
+export function googleAuth(clientId, loginUrl = '') {
   const KEY = 'nest-report-token';
   let saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-  const load = new Promise((resolve, reject) => {
+  const keep = (r) => {
+    saved = { token: r.access_token, expires: Date.now() + (r.expires_in - 60) * 1000 };
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    return saved.token;
+  };
+  /** A fresh token from the relay, or null if it is time to sign in. */
+  async function renew() {
+    const res = await fetch(`${loginUrl}/refresh`, { method: 'POST', credentials: 'include' });
+    if (res.status === 401 || res.status === 403) return null;
+    if (!res.ok) throw new Error('Could not renew the Google sign-in.');
+    return keep(await res.json());
+  }
+  let attempt = 0;
+  const load = loginUrl ? null : new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client';
     s.onload = resolve;
     s.onerror = () => reject(new Error('Could not load Google sign-in. Check your connection or ad blocker.'));
     document.head.append(s);
   });
-  load.catch(() => {}); // reported when someone tries to sign in
+  load?.catch(() => {}); // reported when someone tries to sign in
   return {
     token: () => (saved && saved.expires > Date.now() ? saved.token : null),
     forget() { saved = null; localStorage.removeItem(KEY); },
+    renew: loginUrl ? renew : null,
     async signIn() {
+      if (loginUrl) {
+        // A second window, so anything typed while signed out stays on this page.
+        // Google's pages can cut the link to that window, so ask the relay until it says yes.
+        const mine = ++attempt;
+        window.open(`${loginUrl}/login`, '_blank', 'width=500,height=650');
+        for (let i = 0; i < 90 && mine === attempt; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          if (await renew().catch(() => null)) return;
+        }
+        if (mine !== attempt) return; // clicked again, so the newer wait takes over
+        throw new Error('Sign-in did not finish.');
+      }
       await load;
       await new Promise((resolve, reject) => {
         google.accounts.oauth2.initTokenClient({
@@ -33,8 +60,7 @@ export function googleAuth(clientId) {
           prompt: '', // ask only the first time; the default shows the account picker every time
           callback: (r) => {
             if (r.error) return reject(new Error(r.error_description || r.error));
-            saved = { token: r.access_token, expires: Date.now() + (r.expires_in - 60) * 1000 };
-            localStorage.setItem(KEY, JSON.stringify(saved));
+            keep(r);
             resolve();
           },
           error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Sign-in was closed before it finished.' : e.message)),
@@ -59,15 +85,19 @@ export function sheetsBackend({ sheetId, auth, live = null, fetchFn = (...a) => 
 
   const setStatus = (state, message = '') => { status = { state, message }; cb.onStatus(status); };
 
-  async function call(path, body, method = body ? 'POST' : 'GET') {
-    const token = auth.token();
+  async function call(path, body, method = body ? 'POST' : 'GET', retried = false) {
+    const token = auth.token() || await auth.renew?.();
     if (!token) throw new AuthError();
     const res = await fetchFn(`${API}/${sheetId}${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
       ...(body && { body: JSON.stringify(body) }),
     });
-    if (res.status === 401) { auth.forget(); throw new AuthError(); }
+    if (res.status === 401) {
+      auth.forget();
+      if (auth.renew && !retried) return call(path, body, method, true);
+      throw new AuthError();
+    }
     if (!res.ok) {
       const detail = (await res.json().catch(() => null))?.error?.message || res.statusText;
       if (res.status === 403) throw new Error(`Google refused access. Is the Sheet shared with you as an editor? (${detail})`);
@@ -240,7 +270,7 @@ export function sheetsBackend({ sheetId, auth, live = null, fetchFn = (...a) => 
       if (!other && !rowOf[table]?.has(id)) created.add(key);
       if (other) for (const f of Object.keys(patch)) delete other.patch[f];
       live?.send({ table, id, patch });
-      if (!auth.token()) return setStatus('signed-out');
+      if (!auth.token() && !auth.renew) return setStatus('signed-out');
       setStatus('saving');
       if (!running) schedule(Math.max(minGap / 8, lastTick + minGap - Date.now()));
     },

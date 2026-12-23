@@ -2,7 +2,15 @@
   "name": "nest-report-relay",
   "main": "worker.js",
   "compatibility_date": "2026-08-01",
+  // Sign-in needs the worker on the same domain as the page, or browsers drop its cookie.
+  "routes": [{ "pattern": "relay.statusreport.us", "custom_domain": true }],
+  "workers_dev": true,
+  // GOOGLE_CLIENT_SECRET and SEAL_KEY are secrets: set them with `wrangler secret put`.
   "vars": {
+    // The same id as in ../config.js
+    "GOOGLE_CLIENT_ID": "289478395924-ll6donmsfdj488ldrmjvc27th7ofvn1j.apps.googleusercontent.com",
+    // Where the page lives.
+    "APP_URL": "https://nest.statusreport.us",
     // The same id as in ../config.js
     "SHEET_ID": "1GWznAA8q01gDQwAHksgm9i-mTNixxuajLCynOf81Jpk",
     // Addresses the page is opened from, separated by commas. No trailing slash.

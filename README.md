@@ -71,10 +71,22 @@ Once the page is online, add `https://YOUR-NAME.github.io` to `ALLOWED_ORIGINS` 
 
 Only people whose Google sign-in can open the Sheet can connect, checked again every hour. The relay stores no check-in data. A new bullet appears for others once it is added with Enter.
 
+## Staying signed in (optional)
+
+Google's sign-in lasts an hour. The relay can renew it for 90 days, if the page is on your own domain and that domain is on Cloudflare.
+
+1. In `relay/wrangler.jsonc` set `routes` to a subdomain next to the page (such as `relay.example.com`), and fill in `GOOGLE_CLIENT_ID`, `APP_URL` and `ALLOWED_ORIGINS`.
+2. In Google Cloud, under your client ID, add `https://relay.example.com/callback` as an **Authorized redirect URI** and copy the **client secret**. Then click **Audience > Publish app**, or the sign-in dies after 7 days.
+3. From `relay/`, run `npx wrangler@4 secret put GOOGLE_CLIENT_SECRET`, then `npx wrangler@4 secret put SEAL_KEY` with a long random value (`openssl rand -base64 32`).
+4. Run `npm run relay:deploy`.
+5. Only then set `LOGIN_URL` in `config.js` to `https://relay.example.com` and publish the page.
+
+The long-lived sign-in sits encrypted in a cookie that page scripts can't read. To end everyone's, change `SEAL_KEY`. On `localhost` sign-in still lasts an hour.
+
 ## Good to know
 
 - The page is public but your check-ins aren't. They live only in the Sheet, and only people it is shared with can read them. The two values in `config.js` aren't secrets.
-- Sign-in lasts about an hour. While the app is in testing, Google also asks everyone to approve it again every 7 days. **Audience > Publish app** should stop the weekly approval; the "unverified" warning stays the first time.
+- Without the step above, sign-in lasts about an hour. While the app is in testing, Google also asks everyone to approve it again every 7 days. **Audience > Publish app** should stop the weekly approval; the "unverified" warning stays the first time.
 - The permission covers all of a person's Sheets, though the code only touches the one in `config.js`. Limiting it to a single Sheet is possible but needs a Google file picker, which isn't built yet.
 
 | If you see | Check |

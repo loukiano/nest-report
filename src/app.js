@@ -6,13 +6,14 @@ import { googleAuth, sheetsBackend } from './sheets.js';
 import { liveConnection } from './live.js';
 import * as config from '../config.js';
 
-const { GOOGLE_CLIENT_ID, SHEET_ID, RELAY_URL } = config;
+const { GOOGLE_CLIENT_ID, SHEET_ID, RELAY_URL, LOGIN_URL } = config;
 
 const sample = new URLSearchParams(location.search).has('sample');
 const shared = !sample && GOOGLE_CLIENT_ID && SHEET_ID;
 const LOCAL_KEY = 'house-status'; // the project's old name, kept so saved check-ins still load
 const WIDTH_KEY = 'nest-report-width';
-const auth = shared && googleAuth(GOOGLE_CLIENT_ID);
+// The relay's cookie only reaches pages on its own domain, so localhost signs in with Google directly.
+const auth = shared && googleAuth(GOOGLE_CLIENT_ID, location.hostname === 'localhost' ? '' : LOGIN_URL);
 const backend = shared
   ? sheetsBackend({ sheetId: SHEET_ID, auth, live: RELAY_URL ? liveConnection({ url: RELAY_URL, token: auth.token }) : null })
   : localBackend(sample

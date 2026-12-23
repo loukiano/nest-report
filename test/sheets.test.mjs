@@ -139,3 +139,14 @@ test('ignores malformed live edits', async () => {
   assert.equal(row(a, 'goals', 'g').title, '5');
   assert.equal('sneaky' in row(a, 'goals', 'g'), false);
 });
+
+test('renews an expired or rejected sign-in without asking', async () => {
+  const sheet = fakeSheet();
+  let token = null, renewals = 0, reject = true;
+  const a = join(sheet, async (u, i) => {
+    if (reject) { reject = false; return new Response('{}', { status: 401 }); }
+    return sheet.fetch(u, i);
+  }, { token: () => token, forget() { token = null; }, renew: async () => { renewals++; return (token = 'x'); } });
+  await until(() => a.status.state === 'saved');
+  assert.equal(renewals, 2);
+});
