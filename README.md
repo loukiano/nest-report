@@ -94,7 +94,7 @@ npm run import -- ~/Downloads/Status\ Report.md
 
 This writes `data/local.json`, which is loaded the first time the page opens in a browser with nothing saved. To load it again, run `localStorage.removeItem('house-status')` in the browser console and refresh. That erases check-ins saved in that browser.
 
-The old doc only recorded results when a goal was crossed out, so most past goals import with an empty box, and old notes all land in Notes.
+The old doc only recorded results when a goal was crossed out, so most past goals import with an empty box, and old notes all land in the notes under Last week.
 
 ## Layout
 

@@ -195,10 +195,9 @@ function PastGoal({ o, onCarry, children }) {
     </div></li>`;
 }
 
-function LastWeek({ data, week, person, goals }) {
+function LastWeek({ data, week, person, goals, children }) {
   const last = m.lastWeekWithGoals(data, week, person.id);
-  if (!last) return null;
-  const list = m.objectives(data, last, person.id);
+  const list = last ? m.objectives(data, last, person.id) : [];
   const mine = m.objectives(data, week, person.id);
   const carried = (o) => mine.some((x) => x.carriedFrom === o.id);
   // Whatever is nested under it comes along, except what is done or already here.
@@ -209,8 +208,10 @@ function LastWeek({ data, week, person, goals }) {
     }
   };
   const canCarry = (o) => !(o.score >= 1) && !carried(o);
-  return html`<h3>${m.daysBetween(m.weekOf(last), m.weekOf(week)) === 7 ? 'Last week' : `Week of ${m.fmt(m.weekOf(last))}`}</h3>
-    <ul>${list.filter((o) => o.text).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))}><${LinkPicker} ...${{ data, o, goals }} /><//>`)}</ul>`;
+  return html`<h2>${!last || m.daysBetween(m.weekOf(last), m.weekOf(week)) === 7 ? 'Last week' : `Week of ${m.fmt(m.weekOf(last))}`}</h2>
+    ${last && html`<h3>Goals</h3>
+    <ul>${list.filter((o) => o.text).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))}><${LinkPicker} ...${{ data, o, goals }} /><//>`)}</ul>`}
+    ${children}`;
 }
 
 /** "2 of 5" milestones, or "3 done" for weekly goals when there are no milestones. */
@@ -388,7 +389,7 @@ function LongerGoals({ data, week, person, onEdit }) {
     requestAnimationFrame(() => button.focus()); // moving it on the page drops focus
   };
   return html`<div class="gantt">
-      <h3>Longer goals</h3>
+      <h2>Longer goals</h2>
       <div class="axis" aria-hidden="true">
         <div>${labels.map((d) => html`<span key=${d} style=${`left:${x(d)}%`}>${m.fmt(d, { month: 'short' })}</span>`)}</div>
         <div>${mondays.map((d) => html`<span key=${d} style=${`left:${x(d)}%`}>${m.fmt(d, { day: 'numeric' })}</span>`)}<b style=${`left:${x(now)}%`}>${m.fmt(now, { day: 'numeric' })}</b></div>
@@ -405,14 +406,16 @@ function LongerGoals({ data, week, person, onEdit }) {
 
 // ---- the page ----
 
-function ThisWeek({ data, week, person, goals }) {
+function ThisWeek({ data, week, person, goals, children }) {
   const list = m.objectives(data, week, person.id);
-  return html`<h3>This week</h3>
+  return html`<h2>This week</h2>
+    <h3>Goals</h3>
     <ul>
       ${list.map((o, i) => html`<${GoalLine} key=${o.id} o=${o} rows=${list} end=${i === list.length - 1} label="Goal for this week">
         <${LinkPicker} ...${{ data, o, goals }} /><//>`)}
       <${NewLine} label="New goal for this week" ...${afterLast(list.at(-1))} onAdd=${(text) => addWeekly({ weekId: week, personId: person.id, text })} />
-    </ul>`;
+    </ul>
+    ${children}`;
 }
 
 /** The one flourish: a highlighter stroke across whoever has the floor. Drawn when they take it. */
@@ -427,10 +430,8 @@ function Person({ data, week, person, onEdit }) {
   return html`<section aria-label=${person.name}>
     <div class="motto"><b>Motto:</b>${text('motto', 'motto')}</div>
     <${LongerGoals} ...${{ data, week, person, onEdit }} />
-    <${LastWeek} ...${{ data, week, person, goals }} />
-    <h3>Notes</h3>${text('lookingBack', 'notes')}
-    <${ThisWeek} ...${{ data, week, person, goals }} />
-    <h3>Coming up</h3>${text('comingUp', 'coming up')}
+    <${LastWeek} ...${{ data, week, person, goals }}><h3>Notes</h3>${text('lookingBack', 'notes on last week')}<//>
+    <${ThisWeek} ...${{ data, week, person, goals }}><h3>Notes</h3>${text('comingUp', 'notes on this week')}<//>
   </section>`;
 }
 

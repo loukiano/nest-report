@@ -14,7 +14,7 @@ export const TABLES = {
   // score is 0 to 1 (blank = not scored yet), so finer steps can be added later.
   // indent nests a goal under the one above it. Only the outermost (0 or blank) carry a goalId.
   objectives: ['id', 'weekId', 'personId', 'goalId', 'text', 'score', 'note', 'carriedFrom', 'order', 'updatedAt', 'deleted', 'indent'],
-  // One per person per check-in. id = week|person
+  // One per person per check-in. id = week|person. The notes under Last week are `lookingBack`, under This week `comingUp`.
   entries: ['id', 'weekId', 'personId', 'motto', 'lookingBack', 'comingUp', 'updatedAt', 'deleted'],
   // A note on a longer goal at a given check-in. id = week|goal. `percent` is from before progress was counted.
   progress: ['id', 'weekId', 'goalId', 'percent', 'note', 'updatedAt', 'deleted'],

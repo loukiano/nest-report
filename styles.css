@@ -9,7 +9,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 'Schibsted Grotesk', system-ui, sans-serif; }
-h3, h4, p, ul { margin: 0; padding: 0; font-size: inherit; }
+h2, h3, h4, p, ul { margin: 0; padding: 0; font-size: inherit; }
 ul { list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
@@ -37,7 +37,8 @@ header { text-align: right; font-size: .875rem; }
 @media (prefers-reduced-motion: reduce) { .highlight { animation: none; } }
 .next { margin-top: 2rem; }
 
-h3 { font-weight: 700; margin-top: 1.25rem; }
+h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.5rem; margin-top: 2.25rem; }
+h3 { font-weight: 700; margin-top: .75rem; }
 h4 { font-weight: 400; margin-top: .5rem; }
 
 .field { display: block; width: 100%; resize: none; overflow: hidden; background: none; border: 0; border-radius: 2px; padding: 0; }
@@ -77,8 +78,8 @@ input.link { font-variant-numeric: tabular-nums; }
 input.link:out-of-range { color: var(--bad); }
 li > .link { flex: none; }
 
-.gantt { --names: 15rem; position: relative; margin-top: 1rem; }
-.gantt > h3 { position: absolute; top: 0; margin: 0; line-height: 1.5rem; }
+.gantt { --names: 15rem; position: relative; margin-top: 1.5rem; }
+.gantt > h2 { position: absolute; top: 0; margin: 0; }
 .axis { margin-left: var(--names); height: 3rem; font-size: .875rem; color: var(--soft); }
 .axis div { position: relative; height: 1.5rem; }
 .axis span, .axis b { position: absolute; }
@@ -121,7 +122,7 @@ dialog input, dialog select { width: 100%; min-width: 0; font-size: 1rem; color:
 
 @media (max-width: 40rem) {
   .gantt { --names: 0rem; }
-  .gantt > h3 { position: static; }
+  .gantt > h2 { position: static; }
   .grid { top: 4.5rem; }
   .row { grid-template-columns: minmax(0, 1fr); }
   .name, .new-goal { background: var(--paper); }
