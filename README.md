@@ -1,6 +1,6 @@
 # House status
 
-The weekly roommate check-in, laid out like the old doc, plus goals that last longer than a week. A static page with no build step that can share one Google Sheet between everyone.
+The weekly roommate check-in, laid out like the old doc but one person at a time, plus goals that last longer than a week. A static page with no build step that can share one Google Sheet between everyone.
 
 ```sh
 npm run dev      # http://localhost:5178
@@ -11,6 +11,7 @@ npm test
 
 ## Using it
 
+- One person is shown at a time. Click a name, or **Next** at the bottom.
 - Click a box under **Last week** to step through done, partly, not done and blank.
 - Bullets work like a doc: Enter for the next one, Backspace on an empty one to remove it, Shift+Enter for a line break.
 - A new longer goal runs to the end of the month. Click its date to change that, or to mark it finished.
@@ -41,10 +42,8 @@ Run `npm run dev`, open the page and click **Sign in**. Google warns that the ap
 **6. Put it online.** With GitHub Pages (on a free plan the repo has to be public):
 
 ```sh
-git init -b main
-git add .
-git status       # check that data/local.json is NOT listed
-git commit -m "House status"
+git add . && git commit -m "Connect the Sheet"
+git ls-files data      # should list only data/sample.json
 gh repo create house-status --public --source . --push
 ```
 

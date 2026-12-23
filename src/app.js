@@ -17,9 +17,9 @@ const store = createStore(backend);
 addEventListener('beforeunload', (e) => { if (backend.unsaved) e.preventDefault(); });
 
 
-// ---- routing: #/<date> for a check-in, #/goals for the timeline ----
+// ---- routing: #/<date>/<person> for a check-in, #/goals for the timeline ----
 const readRoute = () => location.hash.replace(/^#\/?/, '');
-const go = (to) => { location.hash = `#/${to}`; };
+const go = (...to) => { location.hash = `#/${to.join('/')}`; };
 
 // ---- small pieces ----
 
@@ -109,7 +109,7 @@ function startWeek(data) {
     // Create everyone's entry up front so two people never create the same row.
     for (const p of m.people(data)) store.save('entries', `${date}|${p.id}`, { weekId: date, personId: p.id });
   }
-  go(date);
+  go(date, m.people(data)[0].id);
 }
 
 const nextOrder = (list) => Math.max(0, ...list.map((o) => Number(o.order) || 0)) + 1;
@@ -208,13 +208,16 @@ function ThisWeek({ data, week, person, goals }) {
     </ul>`;
 }
 
+/** The one flourish: a highlighter stroke across whoever has the floor. Drawn when they take it. */
+const Highlight = () => html`<svg class="highlight" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M1.5 4.6 C22 2.6 55 3.4 98 1.6 L99.4 5 97.8 8.6 99.2 12.4 98 17 C70 18.6 34 17.6 2 19 L.6 15.2 2 11.4 .4 8 Z" /></svg>`;
+
 function Person({ data, week, prev, person, onEdit }) {
   const e = m.entry(data, week.id, person.id);
   const goals = m.activeGoals(data, person.id, week.date);
   const text = (field, label) => html`<${Field} label=${`${person.name}: ${label}`} value=${e[field]}
     onSave=${(v) => store.save('entries', `${week.id}|${person.id}`, { weekId: week.id, personId: person.id, [field]: v })} />`;
-  return html`<section class="person">
-    <h2>${person.name}</h2>
+  return html`<section aria-label=${person.name}>
     <div class="motto"><b>Motto:</b>${text('motto', 'motto')}</div>
     ${prev && html`<${LastWeek} ...${{ data, week, prev, person }} />`}
     <h3>Notes</h3>${text('lookingBack', 'notes')}
@@ -225,19 +228,29 @@ function Person({ data, week, prev, person, onEdit }) {
 }
 
 function CheckIn({ data, route, onEdit }) {
+  const [date, who] = route.split('/');
   const all = m.weeks(data);
-  const week = all.find((w) => w.id === route) || all.at(-1);
-  if (!m.people(data).length) return html`<p>Add each person's id, name and order to the Sheet's “people” tab.</p>`;
+  const everyone = m.people(data);
+  const week = all.find((w) => w.id === date) || all.at(-1);
+  if (!everyone.length) return html`<p>Add each person's id, name and order to the Sheet's “people” tab.</p>`;
   const start = week?.id !== m.today() && html`<button type="button" onClick=${() => startWeek(data)}>New check-in</button>`;
   if (!week) return start;
   const { prev } = m.neighbors(data, week.id);
+  const turn = Math.max(0, everyone.findIndex((p) => p.id === who));
+  const person = everyone[turn];
+  const next = everyone[turn + 1];
   return html`
     <div class="date">
-      <select aria-label="Check-in" value=${week.id} onChange=${(e) => go(e.target.value)}>
+      <select aria-label="Check-in" value=${week.id} onChange=${(e) => go(e.target.value, person.id)}>
         ${[...all].reverse().map((w) => html`<option key=${w.id} value=${w.id}>${m.fmt(w.date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</option>`)}
       </select>${start}
     </div>
-    ${m.people(data).map((person) => html`<${Person} key=${week.id + person.id} ...${{ data, week, prev, person, onEdit }} />`)}`;
+    <nav class="people" aria-label="People">
+      ${everyone.map((p, i) => html`<button key=${p.id} type="button" class=${`ink-${i % 4}`} aria-current=${p === person ? 'true' : undefined} onClick=${() => go(week.id, p.id)}>
+        ${p === person && html`<${Highlight} />`}${p.name}</button>`)}
+    </nav>
+    <${Person} key=${week.id + person.id} ...${{ data, week, prev, person, onEdit }} />
+    ${next && html`<p class="next"><button type="button" onClick=${() => { go(week.id, next.id); scrollTo(0, 0); }}>Next: ${next.name}</button></p>`}`;
 }
 
 // ---- goals over time ----
