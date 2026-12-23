@@ -76,3 +76,42 @@ test('longer goals follow the chosen order, milestones their dates', () => {
   assert.deepEqual(m.milestones(data, 'g').map((s) => s.id), ['one', 'two', 'any']);
   assert.equal(m.cleanRow('milestones', { id: 'a', done: 'TRUE' }).done, true);
 });
+
+const outline = (...lines) => lines.map((l, i) => ({ id: l.trim()[0], text: l.trim(), indent: (l.length - l.trimStart().length) / 2, goalId: '', order: i + 1, weekId: 'w', personId: 'p' }));
+const draw = (list) => list.map((o) => '  '.repeat(m.depth(o)) + o.text);
+
+test('nesting and un-nesting take the lines underneath along', () => {
+  const list = outline('a', 'b', '  c', 'd');
+  assert.deepEqual(draw(m.nest(list, 'b', 'a')), ['a', '  b', '    c', 'd']);
+  assert.deepEqual(draw(m.unnest(m.nest(list, 'b', 'a'), 'b')), draw(list));
+  // The goals page shows only a and d, so d goes under a, not under b.
+  assert.deepEqual(draw(m.nest(list, 'd', 'a')), ['a', '  d', 'b', '  c']);
+});
+
+test('only outermost goals hold the link to a longer goal', () => {
+  const list = outline('a', '  b', 'c').map((o) => ({ ...o, goalId: { a: 'g', c: 'h' }[o.id] || '' }));
+  assert.deepEqual(m.linkedTo(list, 'g').map((o) => o.id), ['a', 'b']);
+  assert.equal(m.nest(list, 'c', 'b')[2].goalId, '');
+  assert.equal(m.unnest(list, 'b')[1].goalId, 'g');
+});
+
+test('joining a line to the one above keeps its text and what was under it', () => {
+  assert.deepEqual(draw(m.joinUp(outline('a', 'b', '  c'), 'b', 'a')), ['ab', '  c']);
+  const blank = outline('a', 'b');
+  blank[0].text = '';
+  assert.deepEqual(m.joinUp(blank, 'b', 'a').map((o) => o.id), ['b']);
+});
+
+test('saves only what changed in a list', () => {
+  const list = outline('a', 'b', 'c');
+  assert.deepEqual(m.listChanges(list, list), []);
+  assert.deepEqual(m.listChanges(list, m.joinUp(list, 'c', 'b')), [['c', { deleted: true }], ['b', { text: 'bc' }]]);
+  assert.deepEqual(m.listChanges(list, m.insertAfter(list, 'a', { id: 'n', text: '' })),
+    [['n', { text: '', order: 2 }], ['b', { order: 3 }], ['c', { order: 4 }]]);
+});
+
+test('a sub-goal whose parent is gone moves out to fit', () => {
+  const objectives = outline('a', '  b', '    c');
+  objectives[0].deleted = true;
+  assert.deepEqual(draw(m.objectives({ ...m.emptyData(), objectives }, 'w', 'p')), ['b', '  c']);
+});

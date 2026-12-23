@@ -13,7 +13,8 @@ npm test
 
 - One person is shown at a time. Click a name, or **Next** at the bottom.
 - Click a box under **Last week** to step through done, partly, not done and blank.
-- Bullets work like a doc: Enter for the next one, Backspace on an empty one to remove it, Shift+Enter for a line break.
+- Weekly goals work like a doc: Enter for the next line or to split one, Tab and Shift+Tab to nest and un-nest, Backspace at the start to un-nest or join the line above, Shift+Enter for a line break. In other lists, Backspace on an empty bullet removes it.
+- Sub-goals get their own box the next week, and carry over with the goal they are under.
 - Weeks run Monday to Sunday and start by themselves. Check in on any day; everything lands in that week.
 - A new longer goal runs to the end of the month. Click its date to change that, or to mark it finished.
 - **Longer goals** is where you add and arrange them, set milestones, and plan weekly goals for this week or a later one. Planned goals are waiting under **This week** when that week comes.

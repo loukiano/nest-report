@@ -12,7 +12,8 @@ export const TABLES = {
   milestones: ['id', 'goalId', 'title', 'date', 'done', 'order', 'updatedAt', 'deleted'],
   // Week-sized goals. Set at check-in `weekId`, scored at the following one.
   // score is 0 to 1 (blank = not scored yet), so finer steps can be added later.
-  objectives: ['id', 'weekId', 'personId', 'goalId', 'text', 'score', 'note', 'carriedFrom', 'order', 'updatedAt', 'deleted'],
+  // indent nests a goal under the one above it. Only the outermost (0 or blank) carry a goalId.
+  objectives: ['id', 'weekId', 'personId', 'goalId', 'text', 'score', 'note', 'carriedFrom', 'order', 'updatedAt', 'deleted', 'indent'],
   // One per person per check-in. id = week|person
   entries: ['id', 'weekId', 'personId', 'motto', 'lookingBack', 'comingUp', 'updatedAt', 'deleted'],
   // How far along a longer goal was at a given check-in. id = week|goal
@@ -87,11 +88,17 @@ export function weeks(data, now = today()) {
 /** This week and the ones after it, to plan into. */
 export const comingWeeks = (data, now = today(), count = 8) =>
   Array.from({ length: count }, (_, i) => weekId(data, addDays(now, i * 7)));
-export const objectives = (data, weekId, personId) =>
-  live(data.objectives).filter((o) => o.weekId === weekId && o.personId === personId).sort(byOrder);
+export function objectives(data, weekId, personId) {
+  let above = -1;
+  return live(data.objectives).filter((o) => o.weekId === weekId && o.personId === personId).sort(byOrder).map((o) => {
+    const indent = Math.min(depth(o), above + 1); // the goal it was under may be gone
+    above = indent;
+    return indent === depth(o) ? o : { ...o, indent };
+  });
+}
 /** The last week before this one that someone set goals in. Weeks can be skipped, by one person or everyone. */
 export const lastWeekWithGoals = (data, week, personId) =>
-  weeks(data).findLast((w) => w < week && objectives(data, w, personId).length);
+  weeks(data).findLast((w) => w < week && objectives(data, w, personId).some((o) => o.text));
 export const milestones = (data, goalId) =>
   live(data.milestones).filter((s) => s.goalId === goalId)
     .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || byOrder(a, b));
@@ -113,6 +120,51 @@ export function progressAsOf(data, goalId, date) {
     .sort((a, b) => (a.weekId < b.weekId ? 1 : -1))[0];
 }
 
+// ---- nested lists: each takes the whole list in order and returns the new one ----
+export const depth = (o) => Math.max(0, Math.floor(Number(o.indent) || 0));
+const at = (list, id) => list.findIndex((o) => o.id === id);
+/** A goal followed by everything nested under it. */
+export function withNested(list, id) {
+  const i = at(list, id);
+  const end = list.findIndex((o, n) => n > i && depth(o) <= depth(list[i]));
+  return list.slice(i, end < 0 ? undefined : end);
+}
+/** The outermost goal this one sits under, or itself. */
+export const outermost = (list, id) => list.slice(0, at(list, id) + 1).findLast((o) => !depth(o));
+/** The part of a list that works towards one longer goal. */
+export const linkedTo = (list, goalId) =>
+  list.flatMap((o) => (!depth(o) && o.goalId === goalId ? withNested(list, o.id) : []));
+export const insertAfter = (list, id, ...rows) => list.toSpliced(at(list, id) + 1, 0, ...rows);
+const take = (list, id) => {
+  const block = withNested(list, id);
+  return [block, list.filter((o) => !block.includes(o))];
+};
+/** `aboveId` is the line shown above, which on the goals page may not be its neighbor in the full list. */
+export function nest(list, id, aboveId) {
+  const [block, rest] = take(list, id);
+  return insertAfter(rest, aboveId, ...block.map((o) => ({ ...o, indent: depth(o) + 1, goalId: '' })));
+}
+export function unnest(list, id) {
+  const block = withNested(list, id);
+  const { goalId } = outermost(list, id);
+  return list.map((o) => (block.includes(o) ? { ...o, indent: depth(o) - 1, ...(depth(o) === 1 && { goalId }) } : o));
+}
+/** Backspace at the start of a line: its text joins the line above. */
+export function joinUp(list, id, aboveId) {
+  if (!list[at(list, aboveId)].text.trim()) return list.filter((o) => o.id !== aboveId);
+  const [[line, ...nested], rest] = take(list, id);
+  return insertAfter(rest, aboveId, ...nested).map((o) => (o.id === aboveId ? { ...o, text: o.text + line.text } : o));
+}
+/** What to save to turn one list into another, as [id, changed fields]. */
+export function listChanges(before, after) {
+  const gone = before.filter((o) => at(after, o.id) < 0).map((o) => [o.id, { deleted: true }]);
+  const changed = after.map(({ id, ...row }, i) => {
+    const old = before.find((o) => o.id === id);
+    return [id, Object.fromEntries(Object.entries({ ...row, order: i + 1 }).filter(([k, v]) => !old || old[k] !== v))];
+  });
+  return [...gone, ...changed.filter(([, patch]) => Object.keys(patch).length)];
+}
+
 export const scoreName = (score) =>
   isBlank(score) ? 'Not scored' : Number(score) >= 1 ? 'Done' : Number(score) > 0 ? 'Partly' : 'Not done';
 
@@ -121,7 +173,7 @@ export function cleanRow(table, row) {
   const out = {};
   for (const f of TABLES[table]) {
     const v = row[f];
-    if (f === 'score' || f === 'percent' || f === 'order') out[f] = isBlank(v) || Number.isNaN(Number(v)) ? '' : Number(v);
+    if (f === 'score' || f === 'percent' || f === 'order' || f === 'indent') out[f] = isBlank(v) || Number.isNaN(Number(v)) ? '' : Number(v);
     else if (f === 'deleted' || f === 'done') out[f] = v === true || String(v).toUpperCase() === 'TRUE';
     else out[f] = isBlank(v) ? '' : String(v);
   }

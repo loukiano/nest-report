@@ -9,6 +9,7 @@ See `README.md` for what this is and how it is laid out.
 - Backends implement `start({ onData, onStatus })` and `save(table, id, patch, data)`.
 - Weekly goals ("objectives") are set at check-in `weekId` and scored at the next check-in, on the same row.
 - Weeks run Monday to Sunday and exist without a row. `weekId` is the Monday, except for older check-ins, which keep the day they happened; always get it from `weekId()` in `src/model.js`. Nothing writes to the `weeks` table any more.
+- Weekly goals nest by `indent`: a goal's sub-goals are the deeper rows right after it. Change lists through `editList` in `src/app.js` and the list functions in `src/model.js`, so order and nesting stay in step.
 - `score` is 0 to 1, blank means not scored. The three box states are a UI choice, not a data limit.
 - The Sheet is the only store. The relay (`relay/worker.js`) only passes edits along: keep it stateless about check-in data, and never let a socket send or receive before Google has confirmed its sign-in can open the Sheet.
 - Sheets quota is 60 reads a minute per person. The loop in `src/sheets.js` does one read per round, at most every 2 seconds; keep it under that.

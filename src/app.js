@@ -29,8 +29,10 @@ const go = (...to) => { location.hash = `#/${to.join('/')}`; };
 
 const SAVE_MS = shared ? 150 : 500; // how often to pass on what you're typing
 
+let focusNext = null; // { id, at }: the line and position the cursor goes to once the page has caught up
+
 /** Text you edit in place. Saves as you type, and live updates never disturb what you're typing. */
-function Field({ value, onSave, onEmpty, onEnter, onErase, label, autofocus, className = '', ...rest }) {
+function Field({ value, onSave, onEmpty, onEnter, onErase, onKey, lineId, label, autofocus, className = '', ...rest }) {
   const [draft, setDraft] = useState(null); // null = show the stored value
   const ref = useRef();
   const timer = useRef();
@@ -49,6 +51,15 @@ function Field({ value, onSave, onEmpty, onEnter, onErase, label, autofocus, cla
     ref.current.style.height = 'auto';
     ref.current.style.height = `${ref.current.scrollHeight}px`;
   }, [shown]);
+  useLayoutEffect(() => {
+    if (!lineId || focusNext?.id !== lineId) return;
+    const { at } = focusNext;
+    focusNext = null;
+    ref.current.focus();
+    ref.current.setSelectionRange(at, at);
+  });
+  /** Drop what was typed but not saved, because the caller is saving it. */
+  const settle = () => { clearTimeout(timer.current); timer.current = null; waiting.current = null; setDraft(null); };
   return html`<textarea ref=${ref} rows="1" aria-label=${label} class=${`field ${className}`} value=${shown} ...${rest}
     onInput=${(e) => {
       setDraft(e.target.value);
@@ -56,10 +67,17 @@ function Field({ value, onSave, onEmpty, onEnter, onErase, label, autofocus, cla
       timer.current ??= setTimeout(() => latest.current(), SAVE_MS);
     }}
     onKeyDown=${(e) => {
+      if (e.isComposing) return;
+      onKey?.(e, settle);
       if (onEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onEnter(e.target); }
       if (onErase && e.key === 'Backspace' && !e.target.value) { e.preventDefault(); waiting.current = null; focusLine(e.target, -1); onErase(); }
     }}
-    onBlur=${() => { commit(); if (onEmpty && draft !== null && !draft.trim()) onEmpty(); setDraft(null); }} />`;
+    onBlur=${(e) => {
+      commit();
+      // Switching to another window also blurs, but leaves the line active.
+      if (onEmpty && !e.target.value.trim() && document.activeElement !== e.target) onEmpty();
+      setDraft(null);
+    }} />`;
 }
 
 /** Move the cursor to another bullet in the same list, as in a document. */
@@ -72,7 +90,7 @@ function focusLine(el, step) {
 }
 
 /** The empty bullet at the end of a list. Enter adds it and leaves you on a fresh one. */
-function NewLine({ label, onAdd, placeholder, children }) {
+function NewLine({ label, onAdd, onNest, onJoin, placeholder, children }) {
   const [text, setText] = useState('');
   const ref = useRef();
   const add = () => { if (text.trim()) { onAdd(text.trim()); setText(''); } };
@@ -84,8 +102,11 @@ function NewLine({ label, onAdd, placeholder, children }) {
   return html`<li class="new" onfocusout=${onLeave}><span class="dot"></span><textarea ref=${ref} rows="1" class="field line" aria-label=${label} placeholder=${placeholder} value=${text}
     onInput=${(e) => setText(e.target.value)}
     onKeyDown=${(e) => {
+      if (e.isComposing) return;
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); }
+      if (e.key === 'Tab' && !e.shiftKey && onNest) { e.preventDefault(); onNest(text); setText(''); }
       if (e.key === 'Backspace' && !text) { e.preventDefault(); focusLine(e.target, -1); }
+      else if (e.key === 'Backspace' && onJoin && !e.target.selectionEnd) { e.preventDefault(); onJoin(text); setText(''); }
     }} />${children}</li>`;
 }
 
@@ -110,9 +131,27 @@ function SyncStatus({ status }) {
 // ---- check-in ----
 
 const nextOrder = (list) => Math.max(0, ...list.map((o) => Number(o.order) || 0)) + 1;
-const addWeekly = (data, { weekId, personId, text, goalId = '', carriedFrom = '' }) => store.save('objectives', m.newId(), {
-  weekId, personId, goalId, text, score: '', note: '', carriedFrom, order: nextOrder(m.objectives(data, weekId, personId)),
+const weeklyGoal = ({ weekId, personId, text, goalId = '', carriedFrom = '', indent = 0 }) =>
+  ({ weekId, personId, goalId, text, score: '', note: '', carriedFrom, indent });
+const addWeekly = (fields) => store.save('objectives', m.newId(), {
+  ...weeklyGoal(fields), order: nextOrder(m.objectives(store.data, fields.weekId, fields.personId)),
 });
+/** Change the list a weekly goal is in, then put the cursor somewhere. */
+function editList({ weekId, personId }, change, focus) {
+  const before = m.objectives(store.data, weekId, personId);
+  for (const [id, patch] of m.listChanges(before, change(before))) store.save('objectives', id, patch);
+  focusNext = focus;
+}
+/** Add a line below `above`, with the cursor in it. */
+function addLine(above, { text = '', indent, goalId }, at = 0) {
+  const id = m.newId();
+  editList(above, (list) => m.insertAfter(list, above.id, { id, ...weeklyGoal({ ...above, carriedFrom: '', text, indent, goalId }) }), { id, at });
+}
+/** What the empty bullet after `above` does when it is nested, or joined to the line before. */
+const afterLast = (above) => above && {
+  onNest: (text) => addLine(above, { text, indent: 1 }, text.length),
+  onJoin: (text) => editList(above, (list) => list.map((o) => (o.id === above.id ? { ...o, text: o.text + text } : o)), { id: above.id, at: above.text.length }),
+};
 const addGoal = (data, personId, title, from) => store.save('goals', m.newId(), {
   personId, title, doneWhen: '', ...m.defaultPeriod(from), status: 'open', order: nextOrder(m.goalsOf(data, personId)),
 });
@@ -127,10 +166,12 @@ function useNote(value, label, onSave) {
   };
 }
 
+const nesting = (o) => ({ style: `--depth:${m.depth(o)}`, 'aria-level': m.depth(o) + 1 });
+
 function PastGoal({ o, onCarry }) {
   const name = m.scoreName(o.score);
   const note = useNote(o.note, `Note on ${o.text}`, (v) => store.save('objectives', o.id, { note: v }));
-  return html`<li>
+  return html`<li ...${nesting(o)}>
     <button type="button" class="check" title=${name} aria-label=${`${o.text}: ${name}`} onClick=${() => store.save('objectives', o.id, { score: NEXT[name] })}><${Box} score=${o.score} /></button>
     <div class="body">
       <p>${o.text}${name !== 'Not scored' && note.button && html` ${note.button}`}${onCarry && html` <button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</p>
@@ -141,11 +182,19 @@ function PastGoal({ o, onCarry }) {
 function LastWeek({ data, week, person }) {
   const last = m.lastWeekWithGoals(data, week, person.id);
   if (!last) return null;
+  const list = m.objectives(data, last, person.id);
   const mine = m.objectives(data, week, person.id);
-  const carry = (o) => addWeekly(data, { weekId: week, personId: person.id, goalId: o.goalId, text: o.text, carriedFrom: o.id });
-  const canCarry = (o) => !m.isBlank(o.score) && o.score < 1 && !mine.some((x) => x.carriedFrom === o.id);
+  const carried = (o) => mine.some((x) => x.carriedFrom === o.id);
+  // Whatever is nested under it comes along, except what is done or already here.
+  const carry = (o) => {
+    for (const x of m.withNested(list, o.id)) {
+      if (x !== o && (x.score >= 1 || carried(x))) continue;
+      addWeekly({ weekId: week, personId: person.id, text: x.text, carriedFrom: x.id, indent: m.depth(x) - m.depth(o), goalId: x === o ? m.outermost(list, o.id).goalId : '' });
+    }
+  };
+  const canCarry = (o) => !m.isBlank(o.score) && o.score < 1 && !carried(o);
   return html`<h3>${m.daysBetween(m.weekOf(last), m.weekOf(week)) === 7 ? 'Last week' : `Week of ${m.fmt(m.weekOf(last))}`}</h3>
-    <ul>${m.objectives(data, last, person.id).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))} />`)}</ul>`;
+    <ul>${list.filter((o) => o.text).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))} />`)}</ul>`;
 }
 
 function LongerGoal({ data, week, g, onEdit }) {
@@ -157,7 +206,7 @@ function LongerGoal({ data, week, g, onEdit }) {
   return html`<li><span class="dot"></span>
     <div class="body">
       <div class="goal-line">
-        <${Field} className="line" label="Longer goal" value=${g.title} onEnter=${(el) => focusLine(el, 1)}
+        <${Field} className="line" label="Longer goal" value=${g.title} onEnter=${(el) => focusLine(el, 1)} onErase=${() => store.remove('goals', g.id)}
           onSave=${(t) => t.trim() && store.save('goals', g.id, { title: t.trim() })} />
         <span class="aside details">${note.button}
           <button type="button" class="aside" aria-label=${`Edit ${g.title}`} onClick=${() => onEdit(g)}>by ${m.fmt(g.end)}</button>
@@ -186,25 +235,72 @@ function Percent({ value, label, onSave }) {
     onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />%</label>`;
 }
 
+/**
+ * A weekly goal you can edit like a line in a document. `rows` are the lines shown for its week, `end` means
+ * only the empty bullet follows, `goalId` is what a new line next to it links to. `children` go beside outermost goals.
+ */
+function GoalLine({ o, rows, end, goalId = '', label, children }) {
+  const depth = m.depth(o);
+  const above = rows[rows.indexOf(o) - 1];
+  const onKey = (e, settle) => {
+    const el = e.target;
+    const { value, selectionStart: from, selectionEnd: to } = el;
+    const blank = !value.trim();
+    const edit = (change, focus = { id: o.id, at: from }) => {
+      e.preventDefault();
+      settle();
+      editList(o, (list) => change(list.map((x) => (x.id === o.id ? { ...x, text: value } : x))), focus);
+    };
+    // Leaving an empty line removes it, and the empty bullet below is already where you want to be.
+    const unnest = () => {
+      if (blank && end && depth === 1) { e.preventDefault(); focusLine(el, 1); }
+      else edit((list) => m.unnest(list, o.id));
+    };
+    if (e.key === 'Tab' && !e.shiftKey && above && depth <= m.depth(above)) edit((list) => m.nest(list, o.id, above.id));
+    else if (e.key === 'Tab' && e.shiftKey && depth) unnest();
+    else if (e.key === 'Backspace' && !to) {
+      if (depth) unnest();
+      else if (above) edit((list) => m.joinUp(list, o.id, above.id), above.text.trim() ? { id: above.id, at: above.text.length } : undefined);
+      else if (blank) { e.preventDefault(); focusLine(el, 1); }
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (blank) { if (depth) unnest(); return; }
+      if (end && !depth && from === value.length) return focusLine(el, 1);
+      const line = (text, indent) => ({ id: m.newId(), ...weeklyGoal({ ...o, carriedFrom: '', text, indent, goalId: indent ? '' : goalId }) });
+      if (!to) return edit((list) => list.toSpliced(list.findIndex((x) => x.id === o.id), 0, line('', depth)));
+      const id = m.newId();
+      edit((list) => m.insertAfter(
+        list.map((x) => (x.id === o.id ? { ...x, text: value.slice(0, from) } : x)), o.id,
+        { ...line(value.slice(to), depth + (m.withNested(list, o.id).length > 1)), id },
+      ), { id, at: 0 });
+    }
+  };
+  const addSub = () => {
+    const list = m.objectives(store.data, o.weekId, o.personId);
+    addLine(m.withNested(list, o.id).at(-1), { indent: 1 });
+  };
+  return html`<li ...${nesting(o)}><span class="dot"></span>
+    <div class="body goal-line">
+      <${Field} className="line" lineId=${o.id} label=${label} value=${o.text} onKey=${onKey} onEmpty=${() => store.remove('objectives', o.id)}
+        onSave=${(t) => t.trim() && store.save('objectives', o.id, { text: t.trim() })} />
+      ${!depth && html`<button type="button" class="aside sub" aria-label=${`Add a sub-goal to ${o.text}`} onMouseDown=${(e) => e.preventDefault()} onClick=${addSub}>sub-goal</button>${children}`}
+    </div></li>`;
+}
+
 function ThisWeek({ data, week, person, goals }) {
   const list = m.objectives(data, week, person.id);
   return html`<h3>This week</h3>
     <ul>
-      ${list.map((o) => {
+      ${list.map((o, i) => {
         const options = data.goals.filter((g) => !g.deleted && (goals.includes(g) || g.id === o.goalId));
-        const remove = () => store.remove('objectives', o.id);
-        return html`<li key=${o.id}><span class="dot"></span>
-          <div class="body goal-line">
-            <${Field} className="line" label="Goal for this week" value=${o.text} onEnter=${(el) => focusLine(el, 1)} onErase=${remove} onEmpty=${remove}
-              onSave=${(t) => t.trim() && store.save('objectives', o.id, { text: t.trim() })} />
-            ${options.length > 0 && html`<select class=${`aside link ${o.goalId ? '' : 'unset'}`} aria-label=${`Longer goal for ${o.text}`} value=${o.goalId || ''}
-              onChange=${(e) => store.save('objectives', o.id, { goalId: e.target.value })}>
-              <option value="">${o.goalId ? 'none' : 'link'}</option>
-              ${options.map((g) => html`<option key=${g.id} value=${g.id}>${g.title}</option>`)}
-            </select>`}
-          </div></li>`;
+        return html`<${GoalLine} key=${o.id} o=${o} rows=${list} end=${i === list.length - 1} label="Goal for this week">
+          ${options.length > 0 && html`<select class=${`aside link ${o.goalId ? '' : 'unset'}`} aria-label=${`Longer goal for ${o.text}`} value=${o.goalId || ''}
+            onChange=${(e) => store.save('objectives', o.id, { goalId: e.target.value })}>
+            <option value="">${o.goalId ? 'none' : 'link'}</option>
+            ${options.map((g) => html`<option key=${g.id} value=${g.id}>${g.title}</option>`)}
+          </select>`}<//>`;
       })}
-      <${NewLine} label="New goal for this week" onAdd=${(text) => addWeekly(data, { weekId: week, personId: person.id, text })} />
+      <${NewLine} label="New goal for this week" ...${afterLast(list.at(-1))} onAdd=${(text) => addWeekly({ weekId: week, personId: person.id, text })} />
     </ul>`;
 }
 
@@ -283,22 +379,20 @@ function Plan({ data, goal }) {
   const weeks = m.comingWeeks(data);
   const [picked, setPicked] = useState('');
   const target = weeks.includes(picked) ? picked : weeks[0];
-  const list = data.objectives.filter((o) => !o.deleted && o.goalId === goal.id && o.weekId >= m.weekOf(m.today()))
-    .sort((a, b) => a.weekId.localeCompare(b.weekId) || a.order - b.order);
+  const linked = (week) => m.linkedTo(m.objectives(data, week, goal.personId), goal.id);
+  const list = m.weeks(data).filter((w) => w >= m.weekOf(m.today())).map(linked).filter((rows) => rows.length);
+  const move = (o, weekId) => {
+    for (const { id } of m.withNested(m.objectives(store.data, o.weekId, o.personId), o.id)) {
+      store.save('objectives', id, { weekId, order: nextOrder(m.objectives(store.data, weekId, o.personId)) });
+    }
+  };
   const pick = (value, label, onPick) => html`<select class="aside link" aria-label=${label} value=${value} onChange=${onPick}>
     ${[...new Set([...weeks, value])].sort().map((w) => html`<option key=${w} value=${w}>${m.weekName(w)}</option>`)}</select>`;
   return html`<h4 class="aside">Weekly goals</h4>
     <ul>
-      ${list.map((o) => {
-        const remove = () => store.remove('objectives', o.id);
-        return html`<li key=${o.id}><span class="dot"></span>
-          <div class="body goal-line">
-            <${Field} className="line" label="Weekly goal" value=${o.text} onEnter=${(el) => focusLine(el, 1)} onErase=${remove} onEmpty=${remove}
-              onSave=${(t) => t.trim() && store.save('objectives', o.id, { text: t.trim() })} />
-            ${pick(o.weekId, `Week for ${o.text}`, (e) => store.save('objectives', o.id, { weekId: e.target.value, order: nextOrder(m.objectives(data, e.target.value, o.personId)) }))}
-          </div></li>`;
-      })}
-      <${NewLine} label=${`New weekly goal for ${goal.title}`} onAdd=${(text) => addWeekly(data, { weekId: target, personId: goal.personId, goalId: goal.id, text })}>
+      ${list.map((rows, n) => rows.map((o, i) => html`<${GoalLine} key=${o.id} o=${o} rows=${rows} end=${n === list.length - 1 && i === rows.length - 1} goalId=${goal.id} label="Weekly goal">
+        ${pick(o.weekId, `Week for ${o.text}`, (e) => move(o, e.target.value))}<//>`))}
+      <${NewLine} label=${`New weekly goal for ${goal.title}`} ...${afterLast(linked(target).at(-1))} onAdd=${(text) => addWeekly({ weekId: target, personId: goal.personId, goalId: goal.id, text })}>
         ${pick(target, 'Week for the new goal', (e) => { setPicked(e.target.value); e.target.closest('li').querySelector('.line').focus(); })}
       <//>
     </ul>`;
