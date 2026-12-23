@@ -9,10 +9,10 @@ const letter = (i) => String.fromCharCode(65 + i);
 
 class AuthError extends Error {}
 
-// ---- Google sign-in. The token lasts about an hour and is only kept in this tab. ----
+// ---- Google sign-in. The token lasts about an hour and is kept in this browser until then. ----
 export function googleAuth(clientId) {
   const KEY = 'nest-report-token';
-  let saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+  let saved = JSON.parse(localStorage.getItem(KEY) || 'null');
   const load = new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'https://accounts.google.com/gsi/client';
@@ -23,17 +23,18 @@ export function googleAuth(clientId) {
   load.catch(() => {}); // reported when someone tries to sign in
   return {
     token: () => (saved && saved.expires > Date.now() ? saved.token : null),
-    forget() { saved = null; sessionStorage.removeItem(KEY); },
+    forget() { saved = null; localStorage.removeItem(KEY); },
     async signIn() {
       await load;
       await new Promise((resolve, reject) => {
         google.accounts.oauth2.initTokenClient({
           client_id: clientId,
           scope: SCOPE,
+          prompt: '', // ask only the first time; the default shows the account picker every time
           callback: (r) => {
             if (r.error) return reject(new Error(r.error_description || r.error));
             saved = { token: r.access_token, expires: Date.now() + (r.expires_in - 60) * 1000 };
-            sessionStorage.setItem(KEY, JSON.stringify(saved));
+            localStorage.setItem(KEY, JSON.stringify(saved));
             resolve();
           },
           error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Sign-in was closed before it finished.' : e.message)),
