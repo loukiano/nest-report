@@ -1,0 +1,624 @@
+{
+ "people": [
+  {
+   "id": "maya",
+   "name": "Maya",
+   "order": 1,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "theo",
+   "name": "Theo",
+   "order": 2,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "ines",
+   "name": "Ines",
+   "order": 3,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "weeks": [
+  {
+   "id": "2026-11-04",
+   "date": "2026-11-04",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-11",
+   "date": "2026-11-11",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-18",
+   "date": "2026-11-18",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-02",
+   "date": "2026-12-02",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-09",
+   "date": "2026-12-09",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18",
+   "date": "2026-12-18",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "goals": [
+  {
+   "id": "g1",
+   "personId": "maya",
+   "title": "Play a full set at an open mic",
+   "doneWhen": "Five songs from memory, in front of strangers",
+   "start": "2026-11-01",
+   "end": "2027-01-31",
+   "status": "open",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "g2",
+   "personId": "maya",
+   "title": "Pay off the vet bill",
+   "doneWhen": "Balance is zero",
+   "start": "2026-12-01",
+   "end": "2026-12-31",
+   "status": "open",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "g3",
+   "personId": "theo",
+   "title": "Run a half marathon",
+   "doneWhen": "Finish the February race without walking",
+   "start": "2026-11-01",
+   "end": "2027-02-14",
+   "status": "open",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "g4",
+   "personId": "ines",
+   "title": "Ship the zine",
+   "doneWhen": "50 copies printed and in two shops",
+   "start": "2026-11-15",
+   "end": "2027-01-31",
+   "status": "open",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "objectives": [
+  {
+   "id": "s1",
+   "weekId": "2026-11-04",
+   "personId": "maya",
+   "goalId": "g1",
+   "text": "Pick the five songs",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 1,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s2",
+   "weekId": "2026-11-11",
+   "personId": "maya",
+   "goalId": "g1",
+   "text": "Learn the first two by heart",
+   "score": 0.5,
+   "note": "One down",
+   "carriedFrom": "",
+   "order": 2,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s3",
+   "weekId": "2026-11-18",
+   "personId": "maya",
+   "goalId": "g1",
+   "text": "Practice standing up, three nights",
+   "score": 0,
+   "note": "Got sick",
+   "carriedFrom": "",
+   "order": 3,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s4",
+   "weekId": "2026-12-02",
+   "personId": "maya",
+   "goalId": "g1",
+   "text": "Practice standing up, three nights",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 4,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s5",
+   "weekId": "2026-12-02",
+   "personId": "maya",
+   "goalId": "g2",
+   "text": "Set aside $80",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 5,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s6",
+   "weekId": "2026-12-09",
+   "personId": "maya",
+   "goalId": "g1",
+   "text": "Play all five for the house",
+   "score": 0.5,
+   "note": "Got through four",
+   "carriedFrom": "",
+   "order": 6,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s7",
+   "weekId": "2026-12-09",
+   "personId": "maya",
+   "goalId": "g2",
+   "text": "Sell the old amp",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 7,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s8",
+   "weekId": "2026-12-09",
+   "personId": "maya",
+   "goalId": "",
+   "text": "Call Dad",
+   "score": 0,
+   "note": "",
+   "carriedFrom": "",
+   "order": 8,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s9",
+   "weekId": "2026-12-18",
+   "personId": "maya",
+   "goalId": "g1",
+   "text": "Email the open mic about January",
+   "score": "",
+   "note": "",
+   "carriedFrom": "",
+   "order": 9,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s10",
+   "weekId": "2026-12-18",
+   "personId": "maya",
+   "goalId": "g2",
+   "text": "Last payment",
+   "score": "",
+   "note": "",
+   "carriedFrom": "",
+   "order": 10,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s11",
+   "weekId": "2026-12-18",
+   "personId": "maya",
+   "goalId": "",
+   "text": "Fix the bathroom shelf",
+   "score": "",
+   "note": "",
+   "carriedFrom": "",
+   "order": 11,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s12",
+   "weekId": "2026-11-04",
+   "personId": "theo",
+   "goalId": "g3",
+   "text": "Three easy runs",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 12,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s13",
+   "weekId": "2026-11-11",
+   "personId": "theo",
+   "goalId": "g3",
+   "text": "Three easy runs",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 13,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s14",
+   "weekId": "2026-11-18",
+   "personId": "theo",
+   "goalId": "g3",
+   "text": "First 10k",
+   "score": 0.5,
+   "note": "",
+   "carriedFrom": "",
+   "order": 14,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s15",
+   "weekId": "2026-12-02",
+   "personId": "theo",
+   "goalId": "g3",
+   "text": "Long run on Sunday",
+   "score": 0,
+   "note": "",
+   "carriedFrom": "",
+   "order": 15,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s16",
+   "weekId": "2026-12-09",
+   "personId": "theo",
+   "goalId": "g3",
+   "text": "Long run on Sunday",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 16,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s17",
+   "weekId": "2026-12-09",
+   "personId": "theo",
+   "goalId": "",
+   "text": "Bake for the block party",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 17,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s18",
+   "weekId": "2026-12-18",
+   "personId": "theo",
+   "goalId": "g3",
+   "text": "Two runs while traveling",
+   "score": "",
+   "note": "",
+   "carriedFrom": "",
+   "order": 18,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s19",
+   "weekId": "2026-12-18",
+   "personId": "theo",
+   "goalId": "",
+   "text": "Finish the library book",
+   "score": "",
+   "note": "",
+   "carriedFrom": "",
+   "order": 19,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s20",
+   "weekId": "2026-11-18",
+   "personId": "ines",
+   "goalId": "g4",
+   "text": "Outline every page",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 20,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s21",
+   "weekId": "2026-12-02",
+   "personId": "ines",
+   "goalId": "g4",
+   "text": "Draw pages 1 to 4",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 21,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s22",
+   "weekId": "2026-12-09",
+   "personId": "ines",
+   "goalId": "g4",
+   "text": "Draw pages 5 to 8",
+   "score": 0.5,
+   "note": "",
+   "carriedFrom": "",
+   "order": 22,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s23",
+   "weekId": "2026-12-09",
+   "personId": "ines",
+   "goalId": "g4",
+   "text": "Get a print quote",
+   "score": 1,
+   "note": "",
+   "carriedFrom": "",
+   "order": 23,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "s24",
+   "weekId": "2026-12-18",
+   "personId": "ines",
+   "goalId": "g4",
+   "text": "Finish page 8",
+   "score": "",
+   "note": "",
+   "carriedFrom": "",
+   "order": 24,
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "entries": [
+  {
+   "id": "2026-11-04|maya",
+   "weekId": "2026-11-04",
+   "personId": "maya",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-04|theo",
+   "weekId": "2026-11-04",
+   "personId": "theo",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-04|ines",
+   "weekId": "2026-11-04",
+   "personId": "ines",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-11|maya",
+   "weekId": "2026-11-11",
+   "personId": "maya",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-11|theo",
+   "weekId": "2026-11-11",
+   "personId": "theo",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-11|ines",
+   "weekId": "2026-11-11",
+   "personId": "ines",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-18|maya",
+   "weekId": "2026-11-18",
+   "personId": "maya",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-18|theo",
+   "weekId": "2026-11-18",
+   "personId": "theo",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-18|ines",
+   "weekId": "2026-11-18",
+   "personId": "ines",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-02|maya",
+   "weekId": "2026-12-02",
+   "personId": "maya",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-02|theo",
+   "weekId": "2026-12-02",
+   "personId": "theo",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-02|ines",
+   "weekId": "2026-12-02",
+   "personId": "ines",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-09|maya",
+   "weekId": "2026-12-09",
+   "personId": "maya",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-09|theo",
+   "weekId": "2026-12-09",
+   "personId": "theo",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-09|ines",
+   "weekId": "2026-12-09",
+   "personId": "ines",
+   "motto": "",
+   "lookingBack": "",
+   "comingUp": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|maya",
+   "weekId": "2026-12-18",
+   "personId": "maya",
+   "motto": "Four out of five songs is a concert",
+   "lookingBack": "Felt good to play for people, even just the two of you.",
+   "comingUp": "Parents visit on the 27th.",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|theo",
+   "weekId": "2026-12-18",
+   "personId": "theo",
+   "motto": "The knee has opinions",
+   "lookingBack": "Good week. Slept more.",
+   "comingUp": "Away the 23rd to the 30th.",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|ines",
+   "weekId": "2026-12-18",
+   "personId": "ines",
+   "motto": "Everything is a draft until it is stapled",
+   "lookingBack": "Slow start, strong finish.",
+   "comingUp": "Print shop closes over New Year.",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "progress": [
+  {
+   "id": "2026-11-11|g1",
+   "weekId": "2026-11-11",
+   "goalId": "g1",
+   "percent": 15,
+   "note": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-02|g1",
+   "weekId": "2026-12-02",
+   "goalId": "g1",
+   "percent": 35,
+   "note": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|g1",
+   "weekId": "2026-12-18",
+   "goalId": "g1",
+   "percent": 60,
+   "note": "Song four still falls apart in the bridge",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|g2",
+   "weekId": "2026-12-18",
+   "goalId": "g2",
+   "percent": 70,
+   "note": "Amp sold",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-11-11|g3",
+   "weekId": "2026-11-11",
+   "goalId": "g3",
+   "percent": 10,
+   "note": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-09|g3",
+   "weekId": "2026-12-09",
+   "goalId": "g3",
+   "percent": 30,
+   "note": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|g3",
+   "weekId": "2026-12-18",
+   "goalId": "g3",
+   "percent": 35,
+   "note": "Longest run so far was 9 miles",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-02|g4",
+   "weekId": "2026-12-02",
+   "goalId": "g4",
+   "percent": 25,
+   "note": "",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2026-12-18|g4",
+   "weekId": "2026-12-18",
+   "goalId": "g4",
+   "percent": 50,
+   "note": "Quote came in under budget",
+   "updatedAt": "2026-12-01T00:00:00.000Z"
+  }
+ ]
+}

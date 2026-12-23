@@ -1,0 +1,5 @@
+# Real check-in data stays off GitHub. Only data/sample.json (fictional) is committed.
+data/local.json
+*.export.md
+.DS_Store
+node_modules/
