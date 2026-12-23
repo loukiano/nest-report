@@ -18,10 +18,6 @@ test('a new goal runs to the end of the month, or the next one if that is close'
 });
 
 test('scores: blank is not the same as not done', () => {
-  assert.equal(m.scoreName(''), 'Not scored');
-  assert.equal(m.scoreName(0), 'Not done');
-  assert.equal(m.scoreName(0.25), 'Partly');
-  assert.equal(m.scoreName(1), 'Done');
   assert.equal(m.cleanRow('objectives', { id: 'a', score: '' }).score, '');
   assert.equal(m.cleanRow('objectives', { id: 'a', score: 0 }).score, 0);
 });
@@ -40,4 +36,94 @@ test('imports the old doc format', () => {
   assert.equal(data.entries[0].lookingBack, '- Good week\n    - Slept');
   assert.equal(data.entries[1].motto, '');
   assert.deepEqual(skipped, ['2026-06-23']);
+});
+
+test('a week is Monday to Sunday, and any day in it is the same check-in', () => {
+  const data = m.emptyData();
+  assert.equal(m.weekOf('2026-12-21'), '2026-12-21');
+  assert.equal(m.weekOf('2026-12-27'), '2026-12-21');
+  assert.equal(m.weekId(data, '2026-12-23'), m.weekId(data, '2026-12-27'));
+  assert.equal(m.fmtWeek('2026-12-23'), 'Dec 21 – 27, 2026');
+  assert.equal(m.fmtWeek('2026-12-30'), 'Dec 28 – Jan 3, 2027');
+});
+
+test('older check-ins keep their own date as the id for their week', () => {
+  const data = { ...m.emptyData(), weeks: [{ id: '2026-12-18', date: '2026-12-18' }, { id: 'oops' }] };
+  assert.equal(m.weekId(data, '2026-12-14'), '2026-12-18');
+  assert.deepEqual(m.weeks(data, '2026-12-23'), ['2026-12-18', '2026-12-21']);
+  assert.deepEqual(m.comingWeeks(data, '2026-12-16', 3), ['2026-12-18', '2026-12-21', '2026-12-28']);
+});
+
+test('goals from before a skipped week still come up to be scored', () => {
+  const goal = (id, weekId, personId) => ({ id, weekId, personId, text: id });
+  const data = { ...m.emptyData(), objectives: [goal('a', '2026-12-07', 'sam'), goal('b', '2026-12-14', 'kit'), { ...goal('c', '2026-12-14', 'sam'), deleted: true }] };
+  assert.equal(m.lastWeekWithGoals(data, '2026-12-21', 'sam'), '2026-12-07');
+  assert.equal(m.lastWeekWithGoals(data, '2026-12-21', 'kit'), '2026-12-14');
+  assert.equal(m.lastWeekWithGoals(data, '2026-12-07', 'sam'), undefined);
+});
+
+test('longer goals follow the chosen order, milestones their dates', () => {
+  const data = { ...m.emptyData(),
+    goals: [{ id: 'late', personId: 'p', end: '2027-03-01', order: 1, start: '2027-02-01' }, { id: 'soon', personId: 'p', end: '2027-01-01', order: 2, start: '2026-12-01' }],
+    milestones: [{ id: 'any', goalId: 'g', date: '', order: 1 }, { id: 'two', goalId: 'g', date: '2027-02-01', order: 2 }, { id: 'one', goalId: 'g', date: '2027-01-01', order: 3 }] };
+  assert.deepEqual(m.goalsOf(data, 'p').map((g) => g.id), ['late', 'soon']);
+  assert.deepEqual(m.activeGoals(data, 'p', '2026-12-14', '2026-12-23').map((g) => g.id), ['soon']);
+  assert.deepEqual(m.activeGoals(data, 'p', '2026-12-21', '2026-12-23').map((g) => g.id), ['late', 'soon']);
+  assert.deepEqual(m.milestones(data, 'g').map((s) => s.id), ['one', 'two', 'any']);
+  assert.equal(m.cleanRow('milestones', { id: 'a', done: 'TRUE' }).done, true);
+});
+
+const outline = (...lines) => lines.map((l, i) => ({ id: l.trim()[0], text: l.trim(), indent: (l.length - l.trimStart().length) / 2, goalId: '', order: i + 1, weekId: 'w', personId: 'p' }));
+const draw = (list) => list.map((o) => '  '.repeat(m.depth(o)) + o.text);
+
+test('nesting and un-nesting take the lines underneath along', () => {
+  const list = outline('a', 'b', '  c', 'd');
+  assert.deepEqual(draw(m.nest(list, 'b', 'a')), ['a', '  b', '    c', 'd']);
+  assert.deepEqual(draw(m.unnest(m.nest(list, 'b', 'a'), 'b')), draw(list));
+  // The goals page shows only a and d, so d goes under a, not under b.
+  assert.deepEqual(draw(m.nest(list, 'd', 'a')), ['a', '  d', 'b', '  c']);
+});
+
+test('only outermost goals hold the link to a longer goal', () => {
+  const list = outline('a', '  b', 'c').map((o) => ({ ...o, goalId: { a: 'g', c: 'h' }[o.id] || '' }));
+  assert.deepEqual(m.linkedTo(list, 'g').map((o) => o.id), ['a', 'b']);
+  assert.equal(m.nest(list, 'c', 'b')[2].goalId, '');
+  assert.equal(m.unnest(list, 'b')[1].goalId, 'g');
+});
+
+test('joining a line to the one above keeps its text and what was under it', () => {
+  assert.deepEqual(draw(m.joinUp(outline('a', 'b', '  c'), 'b', 'a')), ['ab', '  c']);
+  const blank = outline('a', 'b');
+  blank[0].text = '';
+  assert.deepEqual(m.joinUp(blank, 'b', 'a').map((o) => o.id), ['b']);
+});
+
+test('saves only what changed in a list', () => {
+  const list = outline('a', 'b', 'c');
+  assert.deepEqual(m.listChanges(list, list), []);
+  assert.deepEqual(m.listChanges(list, m.joinUp(list, 'c', 'b')), [['c', { deleted: true }], ['b', { text: 'bc' }]]);
+  assert.deepEqual(m.listChanges(list, m.insertAfter(list, 'a', { id: 'n', text: '' })),
+    [['n', { text: '', order: 2 }], ['b', { order: 3 }], ['c', { order: 4 }]]);
+});
+
+test('a sub-goal whose parent is gone moves out to fit', () => {
+  const objectives = outline('a', '  b', '    c');
+  objectives[0].deleted = true;
+  assert.deepEqual(draw(m.objectives({ ...m.emptyData(), objectives }, 'w', 'p')), ['b', '  c']);
+});
+
+test('milestone labels run up to the next one, and the last turns back near the end', () => {
+  assert.deepEqual(m.labelRoom([]), []);
+  assert.deepEqual(m.labelRoom([10, 40]), [{ flip: false, room: 30 }, { flip: false, room: 60 }]);
+  assert.deepEqual(m.labelRoom([10, 40, 100]), [{ flip: false, room: 30 }, { flip: false, room: 30 }, { flip: true, room: 30 }]);
+  assert.deepEqual(m.labelRoom([95]), [{ flip: true, room: 95 }]);
+  assert.deepEqual(m.labelRoom([88, 90]), [{ flip: false, room: 2 }, { flip: false, room: 10 }]);
+});
+
+test('progress counts milestones, or weekly goals when there are none', () => {
+  const step = (id, doneOn) => ({ id, goalId: 'g', title: id, done: Boolean(doneOn), doneOn: doneOn || '' });
+  const weekly = { objectives: [{ id: 'o', goalId: 'g', weekId: '2026-12-07', score: 1 }, { id: 'p', goalId: 'g', weekId: '2026-12-07', score: 0.5 }, { id: 'q', goalId: 'g', weekId: '2026-12-14', score: 1 }] };
+  const data = { ...m.emptyData(), ...weekly, milestones: [step('a', '2026-12-09'), step('b', '2026-12-23'), step('c')] };
+  assert.deepEqual(m.progress(data, 'g'), { done: 2, total: 3 });
+  assert.deepEqual(m.progress({ ...data, milestones: [] }, 'g'), { done: 2 });
 });

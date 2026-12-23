@@ -12,11 +12,16 @@ npm test
 ## Using it
 
 - One person is shown at a time. Click a name, or **Next** at the bottom.
-- Click a box under **Last week** to step through done, partly, not done and blank.
-- Bullets work like a doc: Enter for the next one, Backspace on an empty one to remove it, Shift+Enter for a line break.
-- A new longer goal runs to the end of the month. Click its date to change that, or to mark it finished.
-- Hover a bullet under **This week** to link it to a longer goal. Linked bullets show up on the **Longer goals** timeline.
-- Click the date at the top to open an older check-in.
+- Click a box under **Last week** to step through done, half done and empty. Hover a goal there to add a note, or to carry it over if it isn't done.
+- Weekly goals work like a doc: Enter for the next line or to split one, Tab and Shift+Tab to nest and un-nest, Backspace at the start to un-nest or join the line above, Shift+Enter for a line break. In other lists, Backspace on an empty bullet removes it.
+- Sub-goals get their own box the next week, and carry over with the goal they are under.
+- Weeks run Monday to Sunday and start by themselves. Check in on any day; everything lands in that week.
+- Longer goals sit on one timeline at the top. A new one runs to the end of the month. Open its row to change its dates or mark it finished, add a note for the week, set milestones, score past weekly goals, and plan weekly goals for this week or a later one. Planned goals are waiting under **This week** when that week comes.
+- A longer goal's progress is its milestones ticked off, like "2 of 5". Without milestones, it counts the linked weekly goals you finished. A milestone's date has to fall within its goal; one left outside when the goal's dates change turns red. Milestones with a date are marked and named on the timeline; hover one for its date and full name. The timeline always shows how things stand today, even when you open an older week.
+- Notes on a goal: Enter for another, and empty it to remove it.
+- Hover a bullet under **Last week** or **This week** to link it to a longer goal. Hover a milestone to give it a date.
+- Click the week at the top to open another one.
+- **↔** at the top sets how wide the page is, for this browser only: thin, default, wide, or filling the window.
 
 ## Sharing it
 
@@ -90,7 +95,7 @@ npm run import -- ~/Downloads/Status\ Report.md
 
 This writes `data/local.json`, which is loaded the first time the page opens in a browser with nothing saved. To load it again, run `localStorage.removeItem('house-status')` in the browser console and refresh. That erases check-ins saved in that browser.
 
-The old doc only recorded results when a goal was crossed out, so most past goals import with an empty box, and old notes all land in Notes.
+The old doc only recorded results when a goal was crossed out, so most past goals import with an empty box, and old notes all land in the notes under Last week.
 
 ## Layout
 
