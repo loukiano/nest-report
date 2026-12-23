@@ -319,7 +319,7 @@ function GoalLine({ o, rows, end, goalId = '', label, children }) {
     <div class="body goal-line">
       <${Field} className="line" lineId=${o.id} label=${label} value=${o.text} onKey=${onKey} onEmpty=${() => store.remove('objectives', o.id)}
         onSave=${(t) => t.trim() && store.save('objectives', o.id, { text: t.trim() })} />
-      ${!depth && html`<button type="button" class="aside sub" aria-label=${`Add a sub-goal to ${o.text}`} onMouseDown=${(e) => e.preventDefault()} onClick=${addSub}>sub-goal</button>${children}`}
+      ${!depth && html`<button type="button" class="aside sub touch" aria-label=${`Add a sub-goal to ${o.text}`} onMouseDown=${(e) => e.preventDefault()} onClick=${addSub}>sub-goal</button>${children}`}
     </div></li>`;
 }
 

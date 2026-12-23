@@ -70,6 +70,7 @@ button.aside { text-decoration: underline; text-decoration-color: var(--rule); t
 .sub { opacity: 0; }
 li:hover .sub, li:focus-within .sub { opacity: 1; }
 @media (hover: none) { li:not(:focus-within) .sub { display: none; } }
+@media (hover: hover) { .touch { display: none; } }
 @media (hover: hover) {
   .link.unset { opacity: 0; }
   li:hover .link.unset, li:focus-within .link.unset { opacity: 1; }
