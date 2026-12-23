@@ -8,15 +8,15 @@ export const TABLES = {
   weeks: ['id', 'date', 'updatedAt', 'deleted'],
   // Longer goals: a month, a quarter, or any date range.
   goals: ['id', 'personId', 'title', 'doneWhen', 'start', 'end', 'status', 'updatedAt', 'deleted', 'order'],
-  // Steps within a longer goal. The date can be blank.
-  milestones: ['id', 'goalId', 'title', 'date', 'done', 'order', 'updatedAt', 'deleted'],
+  // Steps within a longer goal. `date` is when it is due, `doneOn` the day it was ticked off. Both can be blank.
+  milestones: ['id', 'goalId', 'title', 'date', 'done', 'order', 'updatedAt', 'deleted', 'doneOn'],
   // Week-sized goals. Set at check-in `weekId`, scored at the following one.
   // score is 0 to 1 (blank = not scored yet), so finer steps can be added later.
   // indent nests a goal under the one above it. Only the outermost (0 or blank) carry a goalId.
   objectives: ['id', 'weekId', 'personId', 'goalId', 'text', 'score', 'note', 'carriedFrom', 'order', 'updatedAt', 'deleted', 'indent'],
   // One per person per check-in. id = week|person
   entries: ['id', 'weekId', 'personId', 'motto', 'lookingBack', 'comingUp', 'updatedAt', 'deleted'],
-  // How far along a longer goal was at a given check-in. id = week|goal
+  // A note on a longer goal at a given check-in. id = week|goal. `percent` is from before progress was counted.
   progress: ['id', 'weekId', 'goalId', 'percent', 'note', 'updatedAt', 'deleted'],
 };
 
@@ -113,11 +113,16 @@ export const goalsOf = (data, personId) =>
 export const activeGoals = (data, personId, week, now = today()) =>
   goalsOf(data, personId).filter((g) => isOpen(g) && (g.start <= addDays(weekOf(week), 6) || week >= weekOf(now)));
 
-/** Most recent recorded progress on or before `date`. */
-export function progressAsOf(data, goalId, date) {
-  return live(data.progress)
-    .filter((p) => p.goalId === goalId && p.weekId <= date && !isBlank(p.percent))
-    .sort((a, b) => (a.weekId < b.weekId ? 1 : -1))[0];
+/** Milestones to go over at a check-in: the ones ticked off that week, and from this week on, whatever is left. */
+export const milestonesAt = (data, goalId, week, now = today()) => milestones(data, goalId).filter((s) =>
+  (s.done ? isDate(s.doneOn) && weekOf(s.doneOn) === weekOf(week) : week >= weekOf(now)));
+/** How far along a longer goal is, by the end of `week` if given: its milestones, or without any, linked weekly goals done. */
+export function progress(data, goalId, week) {
+  const steps = milestones(data, goalId).filter((s) => s.title);
+  const end = week ? addDays(weekOf(week), 6) : '9999';
+  if (steps.length) return { done: steps.filter((s) => s.done && (s.doneOn || '') <= end).length, total: steps.length };
+  // Weekly goals are scored at the check-in after the one they were set at.
+  return { done: live(data.objectives).filter((o) => o.goalId === goalId && o.score >= 1 && (!week || o.weekId < week)).length };
 }
 
 // ---- nested lists: each takes the whole list in order and returns the new one ----

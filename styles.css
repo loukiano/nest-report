@@ -63,12 +63,9 @@ button.aside, .plain { border: 0; padding: 0; text-align: left; }
 button.aside { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 
 .goal-line { display: flex; align-items: baseline; gap: .75rem; }
-.goal-line .field { flex: 1; min-width: 0; }
+.goal-line .field, .goal-line p { flex: 1; min-width: 0; }
 .goal-line > .aside { flex: none; }
 .details { display: flex; gap: .75rem; }
-.percent input { width: 1.9em; border: 0; border-radius: 2px; background: none; padding: 0; text-align: right; appearance: textfield; font-variant-numeric: tabular-nums; }
-.percent input:hover { background: color-mix(in srgb, var(--rule) 30%, transparent); }
-.percent input::-webkit-inner-spin-button { display: none; }
 .link { max-width: 12rem; appearance: none; border: 0; background: none; padding: 0; text-align: right; text-overflow: ellipsis; }
 .sub { opacity: 0; }
 li:hover .sub, li:focus-within .sub { opacity: 1; }
@@ -110,6 +107,6 @@ dialog input, dialog select { width: 100%; min-width: 0; font-size: 1rem; color:
   .row { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .axis { margin-left: 0; }
   .goal-line { flex-wrap: wrap; gap: 0 .75rem; }
-  .goal-line .field { flex-basis: 100%; }
+  .goal-line .field, .goal-line p { flex-basis: 100%; }
   .link { max-width: 100%; text-align: left; }
 }

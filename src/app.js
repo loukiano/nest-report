@@ -156,30 +156,43 @@ const addGoal = (data, personId, title, from) => store.save('goals', m.newId(), 
   personId, title, doneWhen: '', ...m.defaultPeriod(from), status: 'open', order: nextOrder(m.goalsOf(data, personId)),
 });
 
-/** A small line under a bullet. Hidden behind the word "note" until there is one. */
+/** Notes under a bullet, one per line. Hidden behind the word "note" until there is one, and again once emptied. */
 function useNote(value, label, onSave) {
   const [open, setOpen] = useState(false);
   const show = open || !m.isBlank(value);
+  const close = () => { if (!m.isBlank(value)) onSave(''); setOpen(false); };
   return {
     button: !show && html`<button type="button" class="aside" aria-label=${`Add a ${label.toLowerCase()}`} onClick=${() => setOpen(true)}>note</button>`,
-    field: show && html`<${Field} className="aside" label=${label} value=${value} onSave=${onSave} autofocus=${open} onEnter=${(el) => el.blur()} />`,
+    field: show && html`<${Field} className="aside" label=${label} value=${value} autofocus=${open} onFocus=${() => setOpen(true)}
+      onSave=${(v) => onSave(v.trim() ? v : '')} onErase=${close} onEmpty=${close} />`,
   };
 }
 
 const nesting = (o) => ({ style: `--depth:${m.depth(o)}`, 'aria-level': m.depth(o) + 1 });
 
-function PastGoal({ o, onCarry }) {
+/** Which longer goal a weekly one works towards. Only outermost goals have a link. */
+function LinkPicker({ data, o, goals }) {
+  const options = data.goals.filter((g) => !g.deleted && (goals.includes(g) || g.id === o.goalId));
+  if (m.depth(o) || !options.length) return null;
+  return html`<select class=${`aside link ${o.goalId ? '' : 'unset'}`} aria-label=${`Longer goal for ${o.text}`} value=${o.goalId || ''}
+    onChange=${(e) => store.save('objectives', o.id, { goalId: e.target.value })}>
+    <option value="">${o.goalId ? 'none' : 'link'}</option>
+    ${options.map((g) => html`<option key=${g.id} value=${g.id}>${g.title}</option>`)}
+  </select>`;
+}
+
+function PastGoal({ o, onCarry, children }) {
   const name = m.scoreName(o.score);
   const note = useNote(o.note, `Note on ${o.text}`, (v) => store.save('objectives', o.id, { note: v }));
   return html`<li ...${nesting(o)}>
     <button type="button" class="check" title=${name} aria-label=${`${o.text}: ${name}`} onClick=${() => store.save('objectives', o.id, { score: NEXT[name] })}><${Box} score=${o.score} /></button>
     <div class="body">
-      <p>${o.text}${name !== 'Not scored' && note.button && html` ${note.button}`}${onCarry && html` <button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</p>
+      <div class="goal-line"><p>${o.text}${name !== 'Not scored' && note.button && html` ${note.button}`}${onCarry && html` <button type="button" class="aside" onClick=${onCarry}>carry over</button>`}</p>${children}</div>
       ${note.field}
     </div></li>`;
 }
 
-function LastWeek({ data, week, person }) {
+function LastWeek({ data, week, person, goals }) {
   const last = m.lastWeekWithGoals(data, week, person.id);
   if (!last) return null;
   const list = m.objectives(data, last, person.id);
@@ -194,26 +207,60 @@ function LastWeek({ data, week, person }) {
   };
   const canCarry = (o) => !m.isBlank(o.score) && o.score < 1 && !carried(o);
   return html`<h3>${m.daysBetween(m.weekOf(last), m.weekOf(week)) === 7 ? 'Last week' : `Week of ${m.fmt(m.weekOf(last))}`}</h3>
-    <ul>${list.filter((o) => o.text).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))} />`)}</ul>`;
+    <ul>${list.filter((o) => o.text).map((o) => html`<${PastGoal} key=${o.id} o=${o} onCarry=${canCarry(o) && (() => carry(o))}><${LinkPicker} ...${{ data, o, goals }} /><//>`)}</ul>`;
+}
+
+/** "2 of 5" milestones, or "3 done" for weekly goals when there are no milestones. */
+function Progress({ data, goal, week }) {
+  const { done, total } = m.progress(data, goal.id, week);
+  if (!total && !done) return null;
+  const what = total ? `${done} of ${total}` : `${done} done`;
+  return html`<span title=${total ? 'Milestones' : 'Weekly goals'}>${what}</span>`;
+}
+
+function addMilestone(goal, title = '') {
+  const id = m.newId();
+  store.save('milestones', id, { goalId: goal.id, title, date: '', done: false, doneOn: '', order: nextOrder(m.milestones(store.data, goal.id)) });
+  return id;
+}
+const startMilestone = (goal) => { focusNext = { id: addMilestone(goal), at: 0 }; };
+
+/** `week` is the check-in it is shown at, so ticking it off counts there. */
+function Milestone({ s, week = '', nested, onEnter = (el) => focusLine(el, 1) }) {
+  const save = (fields) => store.save('milestones', s.id, fields);
+  const remove = () => store.remove('milestones', s.id);
+  const now = m.today();
+  return html`<li style=${`--depth:${nested ? 1 : 0}`}>
+    <button type="button" class="check" aria-pressed=${Boolean(s.done)} aria-label=${`${s.title}: done`}
+      onClick=${() => save({ done: !s.done, doneOn: s.done ? '' : week > now ? week : now })}><${Box} score=${s.done ? 1 : ''} /></button>
+    <div class="body goal-line">
+      <${Field} className="line" lineId=${s.id} label="Milestone" value=${s.title} onEnter=${onEnter} onErase=${remove} onEmpty=${remove}
+        onSave=${(t) => t.trim() && save({ title: t.trim() })} />
+      <${DateInput} label=${`Date for ${s.title}`} value=${s.date || ''} onSave=${(date) => save({ date })} />
+    </div></li>`;
 }
 
 function LongerGoal({ data, week, g, onEdit }) {
   const id = `${week}|${g.id}`;
   const now = data.progress.find((p) => p.id === id) || {};
-  const shown = m.isBlank(now.percent) ? m.progressAsOf(data, g.id, week)?.percent ?? 0 : now.percent;
-  const save = (fields) => store.save('progress', id, { weekId: week, goalId: g.id, ...fields });
-  const note = useNote(now.note, `Note on ${g.title}`, (v) => save({ note: v, ...(m.isBlank(now.percent) && { percent: shown }) }));
+  const note = useNote(now.note, `Note on ${g.title}`, (v) => store.save('progress', id, { weekId: week, goalId: g.id, note: v }));
+  const steps = m.milestonesAt(data, g.id, week);
+  const past = week < m.weekOf(m.today()); // only shows what was ticked off then, so a new one would not appear
   return html`<li><span class="dot"></span>
     <div class="body">
       <div class="goal-line">
         <${Field} className="line" label="Longer goal" value=${g.title} onEnter=${(el) => focusLine(el, 1)} onErase=${() => store.remove('goals', g.id)}
           onSave=${(t) => t.trim() && store.save('goals', g.id, { title: t.trim() })} />
-        <span class="aside details">${note.button}
+        <span class="aside details">
+          ${!past && html`<button type="button" class="aside sub" aria-label=${`Add a milestone to ${g.title}`} onMouseDown=${(e) => e.preventDefault()} onClick=${() => startMilestone(g)}>milestone</button>`}
+          ${note.button}
           <button type="button" class="aside" aria-label=${`Edit ${g.title}`} onClick=${() => onEdit(g)}>by ${m.fmt(g.end)}</button>
-          <${Percent} value=${shown} label=${`Progress on ${g.title}`} onSave=${(percent) => save({ percent })} /></span>
+          <${Progress} data=${data} goal=${g} week=${week} /></span>
       </div>
       ${note.field}
-    </div></li>`;
+    </div></li>
+    ${steps.map((s, i) => html`<${Milestone} key=${s.id} s=${s} week=${week} nested
+      onEnter=${(el) => (!past && i === steps.length - 1 && el.value.trim() ? startMilestone(g) : focusLine(el, 1))} />`)}`;
 }
 
 function LongerGoals({ data, week, person, goals, onEdit }) {
@@ -222,17 +269,6 @@ function LongerGoals({ data, week, person, goals, onEdit }) {
       ${goals.map((g) => html`<${LongerGoal} key=${g.id} ...${{ data, week, g, onEdit }} />`)}
       <${NewLine} label="New longer goal" onAdd=${(title) => addGoal(data, person.id, title, week)} />
     </ul>`;
-}
-
-function Percent({ value, label, onSave }) {
-  const [draft, setDraft] = useState(null);
-  const commit = () => {
-    if (draft !== null && draft !== '') onSave(Math.max(0, Math.min(100, Math.round(Number(draft)))));
-    setDraft(null);
-  };
-  return html`<label class="percent"><input type="number" min="0" max="100" step="5" aria-label=${label} value=${draft ?? value}
-    onInput=${(e) => setDraft(e.target.value)} onChange=${commit} onBlur=${commit}
-    onKeyDown=${(e) => e.key === 'Enter' && e.target.blur()} />%</label>`;
 }
 
 /**
@@ -291,15 +327,8 @@ function ThisWeek({ data, week, person, goals }) {
   const list = m.objectives(data, week, person.id);
   return html`<h3>This week</h3>
     <ul>
-      ${list.map((o, i) => {
-        const options = data.goals.filter((g) => !g.deleted && (goals.includes(g) || g.id === o.goalId));
-        return html`<${GoalLine} key=${o.id} o=${o} rows=${list} end=${i === list.length - 1} label="Goal for this week">
-          ${options.length > 0 && html`<select class=${`aside link ${o.goalId ? '' : 'unset'}`} aria-label=${`Longer goal for ${o.text}`} value=${o.goalId || ''}
-            onChange=${(e) => store.save('objectives', o.id, { goalId: e.target.value })}>
-            <option value="">${o.goalId ? 'none' : 'link'}</option>
-            ${options.map((g) => html`<option key=${g.id} value=${g.id}>${g.title}</option>`)}
-          </select>`}<//>`;
-      })}
+      ${list.map((o, i) => html`<${GoalLine} key=${o.id} o=${o} rows=${list} end=${i === list.length - 1} label="Goal for this week">
+        <${LinkPicker} ...${{ data, o, goals }} /><//>`)}
       <${NewLine} label="New goal for this week" ...${afterLast(list.at(-1))} onAdd=${(text) => addWeekly({ weekId: week, personId: person.id, text })} />
     </ul>`;
 }
@@ -315,7 +344,7 @@ function Person({ data, week, person, onEdit }) {
     onSave=${(v) => store.save('entries', `${week}|${person.id}`, { weekId: week, personId: person.id, [field]: v })} />`;
   return html`<section aria-label=${person.name}>
     <div class="motto"><b>Motto:</b>${text('motto', 'motto')}</div>
-    <${LastWeek} ...${{ data, week, person }} />
+    <${LastWeek} ...${{ data, week, person, goals }} />
     <h3>Notes</h3>${text('lookingBack', 'notes')}
     <${LongerGoals} ...${{ data, week, person, goals, onEdit }} />
     <${ThisWeek} ...${{ data, week, person, goals }} />
@@ -356,21 +385,10 @@ function DateInput({ value, label, onSave }) {
 }
 
 function Milestones({ data, goal }) {
-  const list = m.milestones(data, goal.id);
   return html`<h4 class="aside">Milestones</h4>
     <ul>
-      ${list.map((s) => {
-        const save = (fields) => store.save('milestones', s.id, fields);
-        const remove = () => store.remove('milestones', s.id);
-        return html`<li key=${s.id}>
-          <button type="button" class="check" aria-pressed=${Boolean(s.done)} aria-label=${`${s.title}: done`} onClick=${() => save({ done: !s.done })}><${Box} score=${s.done ? 1 : ''} /></button>
-          <div class="body goal-line">
-            <${Field} className="line" label="Milestone" value=${s.title} onEnter=${(el) => focusLine(el, 1)} onErase=${remove} onEmpty=${remove}
-              onSave=${(t) => t.trim() && save({ title: t.trim() })} />
-            <${DateInput} label=${`Date for ${s.title}`} value=${s.date || ''} onSave=${(date) => save({ date })} />
-          </div></li>`;
-      })}
-      <${NewLine} label=${`New milestone for ${goal.title}`} onAdd=${(title) => store.save('milestones', m.newId(), { goalId: goal.id, title, date: '', done: false, order: nextOrder(list) })} />
+      ${m.milestones(data, goal.id).map((s) => html`<${Milestone} key=${s.id} s=${s} />`)}
+      <${NewLine} label=${`New milestone for ${goal.title}`} onAdd=${(title) => addMilestone(goal, title)} />
     </ul>`;
 }
 
@@ -427,7 +445,7 @@ function Goals({ data, everyone, person, onEdit }) {
       return html`<section key=${g.id} class="goal" aria-label=${g.title}>
         <div class="row">
           <div><h3><button type="button" class="plain" onClick=${() => onEdit(g)}>${g.title}</button></h3>
-            <p class="aside details"><span>${m.progressAsOf(data, g.id, '9999')?.percent ?? 0}%</span>
+            <p class="aside details"><${Progress} data=${data} goal=${g} />
               <button type="button" class="aside" aria-label=${`Change dates for ${g.title}`} onClick=${() => onEdit(g)}>${m.isOpen(g) ? `by ${m.fmt(g.end)}` : g.status === 'done' ? 'finished' : 'let go'}</button>
               ${goals.length > 1 && html`<span class="move">
                 <button type="button" class="plain" aria-label=${`Move ${g.title} up`} disabled=${i === 0} onClick=${(e) => move(e, i, -1)}>↑</button>
@@ -514,12 +532,14 @@ function App() {
   const waiting = !data.people.length && status.state !== 'saved';
   const [page, who] = route.split('/');
   const onGoals = page === 'goals';
+  const lastWeek = useRef('now');
+  if (page && !onGoals) lastWeek.current = page;
   const everyone = m.people(data);
   const person = everyone.find((p) => p.id === who) || everyone[0];
   const shown = { data, everyone, person, onEdit: setEditing };
   return html`
     <header>
-      <nav><a href=${`#/now/${person?.id ?? ''}`} aria-current=${onGoals ? undefined : 'page'}>Check-in</a> <a href=${`#/goals/${person?.id ?? ''}`} aria-current=${onGoals ? 'page' : undefined}>Longer goals</a></nav>
+      <nav><a href=${`#/${lastWeek.current}/${person?.id ?? ''}`} aria-current=${onGoals ? undefined : 'page'}>Check-in</a> <a href=${`#/goals/${person?.id ?? ''}`} aria-current=${onGoals ? 'page' : undefined}>Longer goals</a></nav>
       <${SyncStatus} status=${status} />
     </header>
     <main>
